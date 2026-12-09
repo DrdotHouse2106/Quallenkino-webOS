@@ -27,6 +27,7 @@ import {
   type Stream,
 } from './playback'
 import { canPlayAudio } from './profile'
+import { stallWatch } from './stall'
 import { authorizationHeader, deviceId } from '../api/auth'
 import { programProgress, timeRange } from '../api/livetv'
 import { loadSettings } from '../settings'
@@ -114,6 +115,9 @@ export function PlayerPage({ api, id, startTicks }: Props) {
   /** Bei einem Abspielfehler einmal mit Umrechnung neu versuchen. */
   const errorFallback = useRef(false)
   const osdTimer = useRef<ReturnType<typeof setTimeout>>()
+  /** Hängt die Wiedergabe trotz Neuansatz weiter, steht ein Hinweis im Bild (verschwindet, sobald es weiterläuft). */
+  const [stalled, setStalled] = useState(false)
+  const [watch] = useState(stallWatch)
   /** Stelle für das Vorschaubild beim Spulen (null = keins). */
   const [previewTime, setPreviewTime] = useState<number | null>(null)
   const previewTimer = useRef<ReturnType<typeof setTimeout>>()
@@ -328,6 +332,33 @@ export function PlayerPage({ api, id, startTicks }: Props) {
     }
   }, [stream])
 
+  // Hänger-Wächter: Das Video soll laufen, aber die Stelle steht (kein Fehler vom Fernseher). Beim ersten Mal
+  // je Titel neu ansetzen – direkt Abgespieltes rechnet der Server dann um –, danach nur noch Hinweis und Log.
+  useEffect(() => {
+    if (!stream) return
+    watch.reset()
+    setStalled(false)
+    const timer = setInterval(() => {
+      const element = video.current
+      // Live-TV braucht beim Einschalten länger als jede Schwelle – erst ab dem ersten Bild wachen
+      if (!element || element.paused || element.ended || element.error || (live && !element.currentTime)) return watch.reset()
+      const ranges = element.buffered
+      const action = watch.check(performance.now(), element.currentTime, ranges.length ? ranges.end(ranges.length - 1) : 0, element.readyState < 3)
+      if (action === 'moving') setStalled(false)
+      if (action !== 'recover' && action !== 'stalled') return
+      const at = element.currentTime || lastTime.current || startAt.current
+      // Live-TV: kein Neuansatz (der würde kurz einen zweiten Tuner belegen)
+      const retry = action === 'recover' && !live
+      const convert = stream.method !== 'Transcode'
+      void clientLog(api, `Player hängt: Stelle steht bei ${Math.round(at)} s trotz laufender Wiedergabe (${item?.Type ?? 'Titel'} ${id}, ${stream.method}, readyState ${element.readyState}) – ${retry ? (convert ? 'Umrechnung an derselben Stelle' : 'neu laden an derselben Stelle') : 'kein weiterer Neuansatz'}`)
+      if (!retry) return setStalled(true)
+      if (convert) errorFallback.current = true
+      toast(convert ? t.stallConvert : t.stallReload)
+      open(audio, subtitle, at, true, true).catch(cause => fail('Neuansatz nach Hänger', cause))
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [stream, audio, subtitle])
+
   // Lange pausiert (z. B. Fernseher nur ausgeschaltet): Wiedergabe beenden und beim Server abmelden
   useEffect(() => {
     if (!paused) return
@@ -541,6 +572,7 @@ export function PlayerPage({ api, id, startTicks }: Props) {
       {cue && !dialog && <div class={`qk-subtitle ${osd ? 'raised' : ''}`}>{cue.split('\n').map(line => <div>{line}</div>)}</div>}
       {!stream && !error && <div class="qk-player-loading">{t.loading}</div>}
       {error && <div class="qk-player-loading qk-error">{error}</div>}
+      {stalled && !error && <div class="qk-player-loading">{t.playbackStalled}</div>}
 
       {showSkip && activeSegment && <SkipButton key={segmentKey} label={activeSegment.Type === 'Outro' ? t.skipCredits : activeSegment.Type === 'Recap' ? t.skipRecap : t.skipIntro} onSkip={skip} />}
       {!showSkip && showNext && next && <NextPanel item={next} onPlay={playNext} />}

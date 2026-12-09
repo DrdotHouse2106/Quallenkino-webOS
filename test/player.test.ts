@@ -254,3 +254,44 @@ describe('Fassungen', () => {
     expect(versionLabel({ Id: 'c', Container: 'mkv' })).toBe('mkv')
   })
 })
+
+describe('Hänger-Erkennung', async () => {
+  const { stallWatch, STALL_MS, BUFFER_STALL_MS } = await import('../src/player/stall')
+
+  it('laufende Wiedergabe: nichts', () => {
+    const watch = stallWatch()
+    for (let s = 0; s < 60; s++) expect(watch.check(s * 1000, s, s + 30, false)).toBeNull()
+  })
+
+  it('Stelle steht 8 s: einmal neu ansetzen, beim zweiten Mal nur noch melden', () => {
+    const watch = stallWatch()
+    expect(watch.check(0, 100, 130, false)).toBeNull()
+    expect(watch.check(STALL_MS - 1, 100, 130, false)).toBeNull()
+    expect(watch.check(STALL_MS, 100, 130, false)).toBe('recover')
+    // neu angesetzt (neues Video)
+    watch.reset()
+    expect(watch.check(20_000, 100, 130, false)).toBeNull()
+    expect(watch.check(20_000 + STALL_MS, 100, 130, false)).toBe('stalled')
+    // gemeldet wird je Hänger nur einmal
+    expect(watch.check(40_000, 100, 130, false)).toBeNull()
+    // läuft wieder: Hinweis weg
+    expect(watch.check(41_000, 101, 131, false)).toBe('moving')
+    expect(watch.check(42_000, 102, 132, false)).toBeNull()
+  })
+
+  it('Puffern: Geduld, solange der Puffer wächst; ohne Fortschritt nach 20 s ein Hänger', () => {
+    const watch = stallWatch()
+    // 30 s lang kommt jede Sekunde etwas dazu (langsamer Start einer Umrechnung)
+    for (let s = 0; s <= 30; s++) expect(watch.check(s * 1000, 0, s, true)).toBeNull()
+    expect(watch.check(30_000 + BUFFER_STALL_MS - 1, 0, 30, true)).toBeNull()
+    expect(watch.check(30_000 + BUFFER_STALL_MS, 0, 30, true)).toBe('recover')
+  })
+
+  it('Pause setzt die Messung zurück', () => {
+    const watch = stallWatch()
+    watch.check(0, 100, 130, false)
+    watch.reset()
+    expect(watch.check(60_000, 100, 130, false)).toBeNull()
+    expect(watch.check(60_000 + STALL_MS - 1, 100, 130, false)).toBeNull()
+  })
+})

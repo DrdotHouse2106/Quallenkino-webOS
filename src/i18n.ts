@@ -66,6 +66,10 @@ export const t = {
   railSearch: 'Suche',
   loading: 'Wird geladen …',
   playbackFailed: 'Dieser Titel kann gerade nicht abgespielt werden.',
+  // Hänger: Wortlaut wie in der Fernseh-App
+  stallConvert: 'Die Wiedergabe hing – der Server wandelt das Bild jetzt um.',
+  stallReload: 'Die Wiedergabe hing – sie wird neu geladen.',
+  playbackStalled: 'Die Wiedergabe hängt. Mit „Zurück“ beenden und neu starten.',
   audioSubtitles: 'Ton & Untertitel',
   audio: 'Ton',
   subtitles: 'Untertitel',
