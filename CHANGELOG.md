@@ -2,7 +2,14 @@
 
 ## 1.25.0 – noch nicht veröffentlicht
 
+Neu:
+- **Dein Kinojahr** (Plugin Local Recommendations ab 12.66): Jahresrückblick wie in der Fernseh-App und im Web – Stunden, Filme, Folgen und Serien, deine Top-Titel, Genres, Besetzung des Jahres und „Außerdem“ (stärkster Monat, meiste Tage am Stück, erster Titel des Jahres). Im Dezember und Januar steht ein Hinweis auf der Startseite direkt nach „Weiterschauen“/„Als Nächstes“; das ganze Jahr über führt „Dein Kinojahr“ in den Einstellungen dorthin. Gibt es noch zu wenig Gesehenes, steht das dort; mit älterem Plugin erscheint nichts.
+- **Einschlaf-Timer** im Player (neuer Knopf in der Leiste, wie in der Fernseh-App): 15, 30, 45, 60 oder 90 Minuten oder „Bis zum Ende der Folge“. Eine Minute vor dem Anhalten fragt ein Hinweis „Weiterschauen“ oder „Jetzt anhalten“; danach hält die Wiedergabe an. „Bis zum Ende der Folge“ spielt die laufende Folge zu Ende und startet keine weitere. Der Timer gilt über Folgen hinweg.
+- **Englische Fassung:** Steht der Fernseher auf Englisch, zeigt die App ihre Oberfläche auf Englisch; sonst bleibt sie deutsch. Ton- und Untertitelwahl, Texte aus Jellyseerr und die Trailer-Auswahl richten sich weiter nach Deutsch.
+
 Wiedergabe:
+- **Hänger werden erkannt:** Steht das Bild, obwohl die Wiedergabe läuft (8 Sekunden ohne Fortschritt bzw. 20 Sekunden Puffern ohne Nachschub), setzt der Player einmal an derselben Stelle neu an – beim direkten Abspielen über die Umrechnung des Servers, sonst durch Neuladen. Hängt es danach wieder (oder bei Live-TV), steht ein Hinweis statt eines stehenden Bildes: „Die Wiedergabe hängt. Mit „Zurück“ beenden und neu starten.“ Der Vorfall steht im Client-Log des Servers.
+- **VP9 nur, wenn der Fernseher es kann:** Auf LG fragt die App den Fernseher, ob er VP9 abspielt (wie der offizielle Web-Client); H.264, HEVC und AV1 gelten auf webOS weiter als vorhanden. WebM wird nur noch mit den Codecs angeboten, die das Gerät kann.
 - **Gewählte Ton- und Untertitelspur kommt beim Server an:** Musste der Server umrechnen (z. B. DTS-Ton, Bild-Untertitel, Fernseher ohne Umschalten der Tonspur), nahm er bisher seine eigene Vorgabe – etwa Englisch, obwohl die App Deutsch gewählt und angezeigt hat – und brannte gewählte Bild-Untertitel (PGS, DVD, ASS) nicht ein. Ursache: Jellyfin beachtet die Spuren in der Anfrage nur zusammen mit der Datei (`MediaSourceId`), die fehlte. Es fiel nur auf, wenn die Vorgabe des Servers von der Wahl in der App abwich.
 - **Version wählen:** Hat ein Titel mehrere Dateien (z. B. 4K und 1080p), zeigt „Ton & Untertitel“ eine dritte Spalte „Version“. Der Wechsel läuft an derselben Stelle weiter; Ton und Untertitel werden für die neue Datei nach den Einstellungen gewählt.
 - **Max. Streaming-Bitrate** in den Einstellungen (120, 40, 20 oder 10 Mbit/s, benannt wie auf Android TV; bisher fest 120): Was darüber liegt, rechnet der Server herunter – für langsame Verbindungen von unterwegs.
@@ -11,6 +18,7 @@ Wiedergabe:
 - **Abspielfehler im Server-Protokoll:** Scheitert die Wiedergabe endgültig, stehen Fehlercode, Abspielart, Container, Codecs, Spuren und Stelle im Client-Log des Servers (ohne Titel; abschaltbar wie bisher unter „Fehlerhinweise an den Server senden“).
 
 Technik:
+- Player aufgeteilt, soweit es Hänger-Erkennung und Einschlaf-Timer brauchen (`stall.ts`, `sleepTimer.ts`, `SleepDialogs.tsx`, `OsdButton.tsx`); Texte in zwei Tabellen (`src/i18n.ts`), neue Texte immer in beiden eintragen.
 - ESLint mit kleiner Konfiguration (nur Regeln, die echte Fehler melden) läuft im Build vor den Tests; Dependabot für npm und Actions; Build-Runner fest auf `ubuntu-24.04`.
 
 ## 1.24.2 – 2026-11-18
