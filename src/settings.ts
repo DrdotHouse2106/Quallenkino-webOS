@@ -25,10 +25,12 @@ export interface Settings {
   diagnostics: boolean
   /** HDR: automatisch (nur was der Fernseher kann direkt), immer umwandeln oder immer direkt. */
   hdr: import('./player/hdr').HdrMode
+  /** Höchste Datenrate in Mbit/s; was darüber liegt, rechnet der Server herunter. */
+  maxBitrate: number
 }
 
 const KEY = 'qk.settings'
-const DEFAULTS: Settings = { subtitles: 'smart', audio: 'own', trailers: true, rowTrailers: true, screensaver: 2, screensaverTrailers: false, screensaverVolume: 0, updateCheck: true, diagnostics: true, hdr: 'auto' }
+const DEFAULTS: Settings = { subtitles: 'smart', audio: 'own', trailers: true, rowTrailers: true, screensaver: 2, screensaverTrailers: false, screensaverVolume: 0, updateCheck: true, diagnostics: true, hdr: 'auto', maxBitrate: 120 }
 let memory: Settings | null = null
 
 export function loadSettings(): Settings {

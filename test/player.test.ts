@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { audioTrackPosition, cueAt, directAudioPossible, fileDefaultAudio, parseVtt, pickAudio, pickSubtitle } from '../src/player/tracks'
 import { canPlayAudio } from '../src/player/profile'
-import { playbackReporter, streamFor, subtitleUrl, type Report } from '../src/player/playback'
+import { playbackInfo, playbackReporter, streamFor, subtitleUrl, type Report } from '../src/player/playback'
+import { loadSettings, saveSettings } from '../src/settings'
 
 const source = (streams: object[], extra: object = {}) => ({ Id: 'ms', MediaStreams: streams as never, ...extra })
 
@@ -201,5 +202,33 @@ describe('Meldungen an den Server', () => {
     expect(reports.stop(body('a'))).toBe(false)
     expect(reports.stop(null)).toBe(false)
     expect(sent).toEqual([])
+  })
+})
+
+describe('Qualität', () => {
+  const api = { url: 'http://srv:8096/', token: 'tok', userId: 'u' }
+  const sentBitrates = async () => {
+    let body: { MaxStreamingBitrate: number; DeviceProfile: { MaxStreamingBitrate: number; MaxStaticBitrate: number } } | undefined
+    vi.stubGlobal('fetch', async (_url: string, init: { body: string }) => {
+      body = JSON.parse(init.body)
+      return { ok: true, text: async () => '{"MediaSources":[],"PlaySessionId":"ps"}' }
+    })
+    try {
+      await playbackInfo(api, 'item')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+    return [body!.MaxStreamingBitrate, body!.DeviceProfile.MaxStreamingBitrate, body!.DeviceProfile.MaxStaticBitrate]
+  }
+
+  it('ab Werk 120 Mbit/s, sonst die gewählte Datenrate – auch für direktes Abspielen', async () => {
+    const before = loadSettings()
+    expect(await sentBitrates()).toEqual([120_000_000, 120_000_000, 120_000_000])
+    saveSettings({ ...before, maxBitrate: 20 })
+    try {
+      expect(await sentBitrates()).toEqual([20_000_000, 20_000_000, 20_000_000])
+    } finally {
+      saveSettings(before)
+    }
   })
 })

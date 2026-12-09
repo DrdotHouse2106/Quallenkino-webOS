@@ -35,6 +35,7 @@ const CHOICES: { key: keyof Settings; title: string; options: { value: Settings[
   { key: 'subtitles', title: t.settingsSubtitles, options: [{ value: 'smart', label: t.subtitlesSmart }, { value: 'always', label: t.subtitlesAlways }, { value: 'off', label: t.subtitlesOff }] },
   { key: 'audio', title: t.settingsAudio, options: [{ value: 'own', label: t.audioOwn }, { value: 'original', label: t.audioOriginal }] },
   { key: 'hdr', title: t.settingsHdr, options: [{ value: 'auto', label: t.hdrAuto }, { value: 'convert', label: t.hdrConvert }, { value: 'direct', label: t.hdrDirect }] },
+  { key: 'maxBitrate', title: t.settingsQuality, options: [{ value: 120, label: t.qualityMax }, { value: 40, label: t.mbit(40) }, { value: 20, label: t.mbit(20) }, { value: 8, label: t.mbit(8) }] },
   { key: 'trailers', title: t.settingsTrailers, options: [{ value: true, label: t.trailersOn }, { value: false, label: t.trailersOff }] },
   { key: 'rowTrailers', title: t.settingsRowTrailers, options: [{ value: true, label: t.trailersOn }, { value: false, label: t.trailersOff }] },
   { key: 'screensaver', title: t.settingsScreensaver, options: [{ value: 2, label: t.minutes(2) }, { value: 5, label: t.minutes(5) }, { value: 10, label: t.minutes(10) }, { value: 0, label: t.trailersOff }] },
@@ -117,6 +118,7 @@ export function SettingsPage({ api, server, session, onSwitchProfile, onSignOut,
               ))}
             </SettingsRow>
             {key === 'subtitles' && settings.subtitles === 'smart' && <p class="qk-muted">{t.subtitlesSmartHint}</p>}
+            {key === 'maxBitrate' && <p class="qk-muted">{t.qualityHint}</p>}
           </>
         ))}
 

@@ -55,15 +55,17 @@ const base = (api: Api) => api.url.replace(/\/+$/, '')
 
 /** Abspiel-Infos vom Server: welche Quelle, direkt oder umgerechnet. */
 export function playbackInfo(api: Api, itemId: string, options: { audio?: number; subtitle?: number; startTicks?: number; transcode?: boolean } = {}) {
+  const settings = loadSettings()
+  // HDR nur direkt, wenn der Fernseher es zeigen kann (sonst Tonemapping auf dem Server); Datenrate nach Einstellung
+  const profile = deviceProfile(settings.maxBitrate * 1_000_000, undefined, hdrSupport(settings.hdr))
   return request<PlaybackInfo>(api.url, `/Items/${itemId}/PlaybackInfo?userId=${api.userId}`, {
     method: 'POST',
     token: api.token,
     timeoutMs: 20_000,
     body: {
-      // HDR nur direkt, wenn der Fernseher es zeigen kann (sonst Tonemapping auf dem Server)
-      DeviceProfile: deviceProfile(undefined, undefined, hdrSupport(loadSettings().hdr)),
+      DeviceProfile: profile,
       UserId: api.userId,
-      MaxStreamingBitrate: deviceProfile().MaxStreamingBitrate,
+      MaxStreamingBitrate: profile.MaxStreamingBitrate,
       StartTimeTicks: options.startTicks ?? 0,
       AudioStreamIndex: options.audio,
       SubtitleStreamIndex: options.subtitle ?? -1,
