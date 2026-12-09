@@ -219,14 +219,26 @@ describe('Demnächst ab 12.52.2', () => {
 describe('HDR nur, wenn der Fernseher es kann', () => {
   it('ohne HDR werden alle HDR-Arten umgewandelt, mit HDR10 ohne DV nur Dolby Vision ohne Grundlage', async () => {
     const { hdrFromProbe, unsupportedRangeTypes, HDR_NONE } = await import('../src/player/hdr')
-    expect(hdrFromProbe({ highDynamicRange: false, tizenHdr: null, dolbyVisionDecoder: true })).toEqual(HDR_NONE)
-    expect(hdrFromProbe({ highDynamicRange: null, tizenHdr: null, dolbyVisionDecoder: false })).toEqual({ hdr10: true, hlg: true, dolbyVision: false })
+    expect(hdrFromProbe({ highDynamicRange: false, tizenHdr: null, webosHdr: null, dolbyVisionDecoder: true })).toEqual(HDR_NONE)
+    expect(hdrFromProbe({ highDynamicRange: null, tizenHdr: null, webosHdr: null, dolbyVisionDecoder: false })).toEqual({ hdr10: true, hlg: true, dolbyVision: false })
     expect(unsupportedRangeTypes(HDR_NONE)).toContain('HDR10')
     expect(unsupportedRangeTypes(HDR_NONE)).toContain('DOVIWithHDR10')
     const hdr10Only = unsupportedRangeTypes({ hdr10: true, hlg: true, dolbyVision: false })
     expect(hdr10Only).toContain('DOVI')
     expect(hdr10Only).not.toContain('DOVIWithHDR10')
     expect(hdr10Only).not.toContain('HDR10')
+  })
+
+  it('LG: die Auskunft des Fernsehers zählt vor dem Browser, ohne Antwort bleibt es beim Browser', async () => {
+    const { hdrFromProbe, webosHdrFromConfigs, HDR_NONE } = await import('../src/player/hdr')
+    // webOS bis 23 kennt die Browser-Abfrage nicht: ein Fernseher ohne HDR bekam bisher trotzdem HDR
+    expect(hdrFromProbe({ highDynamicRange: null, tizenHdr: null, webosHdr: false, dolbyVisionDecoder: true })).toEqual(HDR_NONE)
+    expect(hdrFromProbe({ highDynamicRange: false, tizenHdr: null, webosHdr: true, dolbyVisionDecoder: false }).hdr10).toBe(true)
+    expect(webosHdrFromConfigs('{"returnValue":true,"configs":{"tv.model.supportHDR":false}}')).toBe(false)
+    expect(webosHdrFromConfigs('{"returnValue":true,"configs":{"tv.model.supportHDR":true}}')).toBe(true)
+    expect(webosHdrFromConfigs('{"returnValue":true,"missingConfigs":["tv.model.supportHDR"]}')).toBeNull()
+    expect(webosHdrFromConfigs('{"returnValue":false,"errorText":"denied"}')).toBeNull()
+    expect(webosHdrFromConfigs('kein JSON')).toBeNull()
   })
 
   it('Geräteprofil enthält den HDR-Ausschluss nur bei Bedarf', async () => {

@@ -20,14 +20,59 @@ interface Probe {
   highDynamicRange: boolean | null
   /** Samsung: webapis.avinfo.isHdrTvSupport(), null = nicht verfügbar. */
   tizenHdr: boolean | null
+  /** LG: Geräteinfo des Fernsehers (tv.model.supportHDR), null = keine Antwort. */
+  webosHdr: boolean | null
   /** Kann der Decoder Dolby Vision (Profil 8)? */
   dolbyVisionDecoder: boolean
 }
 
-/** Aus den Prüfungen (testbar): Ohne verlässliche Antwort gilt HDR10/HLG als vorhanden – webOS-/Tizen-Fernseher ab 2020 können das. */
+/**
+ * Aus den Prüfungen (testbar): Zuerst zählt die Auskunft des Fernsehers selbst, dann der Browser. Ältere
+ * Browser (webOS bis 23) kennen die Abfrage nicht; ohne jede Antwort gilt HDR10/HLG als vorhanden –
+ * webOS-/Tizen-Fernseher ab 2020 können das, und ein Nein würde überall unnötig umwandeln.
+ */
 export function hdrFromProbe(probe: Probe): HdrSupport {
-  const hdr = probe.tizenHdr ?? probe.highDynamicRange ?? true
+  const hdr = probe.tizenHdr ?? probe.webosHdr ?? probe.highDynamicRange ?? true
   return { hdr10: hdr, hlg: hdr, dolbyVision: hdr && probe.dolbyVisionDecoder }
+}
+
+interface ServiceBridge {
+  onservicecallback: (message: string) => void
+  call: (uri: string, parameters: string) => void
+}
+
+/** Antwort des LG-Fernsehers, ob er HDR zeigen kann; null = (noch) keine. */
+let webosHdr: boolean | null = null
+/** Verweis halten, damit die Anfrage nicht vom Speicher aufgeräumt wird. */
+let webosQuery: ServiceBridge | null = null
+
+/** Antwort von getConfigs lesen (testbar); alles andere als ein klares Ja/Nein heißt „unbekannt“. */
+export function webosHdrFromConfigs(message: string): boolean | null {
+  try {
+    const value = (JSON.parse(message) as { configs?: Record<string, unknown> }).configs?.['tv.model.supportHDR']
+    return typeof value === 'boolean' ? value : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Beim Start einmal aufrufen: den LG-Fernseher fragen, ob er HDR kann (dieselbe Abfrage wie LGs webOSTV.js
+ * für deviceInfo.hdr10). Außerhalb von webOS (Browser, Samsung) passiert nichts.
+ */
+export function queryWebosHdr() {
+  const Bridge = (window as unknown as { PalmServiceBridge?: new () => ServiceBridge }).PalmServiceBridge
+  if (!Bridge || webosQuery) return
+  try {
+    webosQuery = new Bridge()
+    webosQuery.onservicecallback = message => {
+      webosHdr = webosHdrFromConfigs(message)
+      console.info('[Quallenkino] HDR laut Fernseher', webosHdr)
+    }
+    webosQuery.call('luna://com.webos.service.config/getConfigs', JSON.stringify({ configNames: ['tv.model.supportHDR'] }))
+  } catch {
+    // ohne Auskunft bleibt es bei der Prüfung über den Browser
+  }
 }
 
 function probe(): Probe {
@@ -54,7 +99,7 @@ function probe(): Probe {
   } catch {
     dolbyVisionDecoder = false
   }
-  return { highDynamicRange, tizenHdr, dolbyVisionDecoder }
+  return { highDynamicRange, tizenHdr, webosHdr, dolbyVisionDecoder }
 }
 
 export function hdrSupport(mode: HdrMode): HdrSupport {
