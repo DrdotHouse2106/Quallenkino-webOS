@@ -120,7 +120,7 @@ export function subtitleUrl(api: Api, itemId: string, source: MediaSource, strea
 }
 
 // Fortschritt an den Server melden (Weiterschauen, Gesehen, Dashboard)
-interface Report {
+export interface Report {
   ItemId: string
   MediaSourceId: string
   PlaySessionId: string
@@ -139,6 +139,34 @@ const report = (api: Api, path: string, body: Report) =>
 export const reportStart = (api: Api, body: Report) => report(api, '/Sessions/Playing', body)
 export const reportProgress = (api: Api, body: Report) => report(api, '/Sessions/Playing/Progress', body)
 export const reportStop = (api: Api, body: Report) => report(api, '/Sessions/Playing/Stopped', body)
+
+/**
+ * Meldungen einer Wiedergabe. „Gestartet“ geht einmal je Stream raus; nach „gestoppt“ – auch beim Wechsel
+ * des Streams (andere Tonspur, eingebrannte Untertitel, Rückfall auf Umrechnung) – meldet der nächste
+ * Stream wieder „gestartet“, denn er hat eine neue PlaySessionId.
+ */
+export function playbackReporter(api: Api, send: Record<'start' | 'progress' | 'stop', (api: Api, body: Report) => unknown> = { start: reportStart, progress: reportProgress, stop: reportStop }) {
+  let started = false
+  return {
+    /** Das Video läuft an. */
+    playing(body: Report | null) {
+      if (started || !body) return
+      started = true
+      send.start(api, body)
+    },
+    /** Fortschritt und Pause – nur zwischen „gestartet“ und „gestoppt“. */
+    progress(body: Report | null) {
+      if (started && body) send.progress(api, body)
+    },
+    /** true, wenn „gestoppt“ gemeldet wurde (die Wiedergabe war angelaufen). */
+    stop(body: Report | null): boolean {
+      if (!started || !body) return false
+      started = false
+      send.stop(api, body)
+      return true
+    },
+  }
+}
 
 /** Live-Stream freigeben (Tuner), auch wenn die Wiedergabe nie angelaufen ist. */
 export const closeLiveStream = (api: Api, liveStreamId: string) =>

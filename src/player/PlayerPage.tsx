@@ -13,9 +13,7 @@ import { Icon, type IconName } from '../ui/Icon'
 import {
   nextEpisode,
   playbackInfo,
-  reportProgress,
-  reportStart,
-  reportStop,
+  playbackReporter,
   closeLiveStream,
   segments as loadSegments,
   streamFor,
@@ -23,6 +21,7 @@ import {
   TICKS_PER_SECOND,
   type PlaybackInfo,
   type Segment,
+  type Report,
   type Stream,
 } from './playback'
 import { canPlayAudio } from './profile'
@@ -99,13 +98,12 @@ export function PlayerPage({ api, id, startTicks }: Props) {
   // Für die Prüfung der Tonspur: aktuelle Adresse und bereits umgerechnete Quelle (nur einmal)
   const activeUrl = useRef<string | null>(null)
   const audioFallback = useRef<string | null>(null)
-  const started = useRef(false)
+  /** Meldungen an den Server: „gestartet“ je Stream, danach Fortschritt, am Ende „gestoppt“. */
+  const [reports] = useState(() => playbackReporter(api))
   /** Letzte bekannte Position – beim Spurwechsel ist das neue Video schon da (bei 0), gemeldet wird die alte Stelle. */
   const lastTime = useRef(0)
   /** Bei einem Abspielfehler einmal mit Umrechnung neu versuchen. */
   const errorFallback = useRef(false)
-  /** Nach „gestoppt“ keine Meldungen mehr (beim Schließen feuert das Video noch „pause“). */
-  const stopped = useRef(false)
   const osdTimer = useRef<ReturnType<typeof setTimeout>>()
   /** Stelle für das Vorschaubild beim Spulen (null = keins). */
   const [previewTime, setPreviewTime] = useState<number | null>(null)
@@ -255,7 +253,7 @@ export function PlayerPage({ api, id, startTicks }: Props) {
   }
 
   const position = () => lastTime.current || video.current?.currentTime || 0
-  const reportBody = (isPaused = false) => stream && {
+  const reportBody = (isPaused = false): Report | null => stream && {
     ItemId: id,
     MediaSourceId: stream.source.Id,
     PlaySessionId: stream.playSessionId,
@@ -271,21 +269,15 @@ export function PlayerPage({ api, id, startTicks }: Props) {
   // Fortschritt melden; beim Verlassen „gestoppt“ an der aktuellen Stelle
   useEffect(() => {
     if (!stream) return
-    const timer = setInterval(() => {
-      const body = reportBody(video.current?.paused)
-      if (body && started.current && !stopped.current) reportProgress(api, body)
-    }, PROGRESS_INTERVAL_MS)
+    const timer = setInterval(() => reports.progress(reportBody(video.current?.paused)), PROGRESS_INTERVAL_MS)
     return () => clearInterval(timer)
   }, [stream, audio, subtitle])
   useEffect(() => {
-    stopped.current = false
     const element = video.current
     return () => {
-      const body = reportBody()
-      if (body && started.current) reportStop(api, body)
-      // Nie angelaufener Live-Stream belegt sonst den Tuner weiter
-      else if (stream?.source.LiveStreamId) closeLiveStream(api, stream.source.LiveStreamId)
-      stopped.current = true
+      // Nach „gestoppt“ gehen keine Meldungen mehr raus (beim Schließen feuert das Video noch „pause“);
+      // nie angelaufener Live-Stream belegt sonst den Tuner weiter
+      if (!reports.stop(reportBody()) && stream?.source.LiveStreamId) closeLiveStream(api, stream.source.LiveStreamId)
       // Video freigeben (Decoder und Verbindung), sonst lädt es im Hintergrund weiter
       if (element) {
         try {
@@ -489,17 +481,12 @@ export function PlayerPage({ api, id, startTicks }: Props) {
           onPlaying={() => {
             setPaused(false)
             startSeekClock()
-            if (!started.current) {
-              started.current = true
-              const body = reportBody()
-              if (body) reportStart(api, body)
-            }
+            reports.playing(reportBody())
           }}
           onPause={() => {
             setPaused(true)
             setOsd(true)
-            const body = reportBody(true)
-            if (body && started.current && !stopped.current) reportProgress(api, body)
+            reports.progress(reportBody(true))
           }}
           onEnded={() => (next && !nextCancelled ? playNext() : router.pop())}
           onError={() => {

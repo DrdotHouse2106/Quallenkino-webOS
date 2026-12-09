@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { audioTrackPosition, cueAt, directAudioPossible, fileDefaultAudio, parseVtt, pickAudio, pickSubtitle } from '../src/player/tracks'
 import { canPlayAudio } from '../src/player/profile'
-import { streamFor, subtitleUrl } from '../src/player/playback'
+import { playbackReporter, streamFor, subtitleUrl, type Report } from '../src/player/playback'
 
 const source = (streams: object[], extra: object = {}) => ({ Id: 'ms', MediaStreams: streams as never, ...extra })
 
@@ -164,5 +164,42 @@ describe('Untertitel laden', () => {
   it('SRT-Zeiten mit Komma werden gelesen', () => {
     const cues = parseVtt('1\n00:01:33,120 --> 00:01:35,000\nHallo\n\n2\n00:01:36,000 --> 00:01:38,500\nWelt')
     expect(cues).toEqual([{ start: 93.12, end: 95, text: 'Hallo' }, { start: 96, end: 98.5, text: 'Welt' }])
+  })
+})
+
+describe('Meldungen an den Server', () => {
+  const api = { url: 'http://srv:8096/', token: 'tok', userId: 'u' }
+  const body = (session: string): Report => ({ ItemId: 'item', MediaSourceId: 'ms', PlaySessionId: session, PositionTicks: 0, PlayMethod: 'DirectPlay', CanSeek: true })
+  const recorder = () => {
+    const sent: string[] = []
+    const note = (kind: string) => (_: unknown, report: Report) => sent.push(`${kind} ${report.PlaySessionId}`)
+    return { sent, reports: playbackReporter(api, { start: note('start'), progress: note('progress'), stop: note('stop') }) }
+  }
+
+  it('„gestartet“ nur einmal je Stream, Fortschritt erst danach', () => {
+    const { sent, reports } = recorder()
+    reports.progress(body('a'))
+    reports.playing(body('a'))
+    reports.playing(body('a'))
+    reports.progress(body('a'))
+    expect(sent).toEqual(['start a', 'progress a'])
+  })
+
+  it('nach dem Stream-Wechsel (Tonspur, eingebrannte Untertitel, Umrechnung) wieder „gestartet“', () => {
+    const { sent, reports } = recorder()
+    reports.playing(body('a'))
+    expect(reports.stop(body('a'))).toBe(true)
+    // Das alte Video meldet beim Schließen noch „pause“ – das darf nicht mehr rausgehen
+    reports.progress(body('a'))
+    reports.playing(body('b'))
+    reports.progress(body('b'))
+    expect(sent).toEqual(['start a', 'stop a', 'start b', 'progress b'])
+  })
+
+  it('nie angelaufen: kein „gestoppt“', () => {
+    const { sent, reports } = recorder()
+    expect(reports.stop(body('a'))).toBe(false)
+    expect(reports.stop(null)).toBe(false)
+    expect(sent).toEqual([])
   })
 })
