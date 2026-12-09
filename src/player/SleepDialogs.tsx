@@ -20,7 +20,7 @@ export function SleepChoice({ live, onChoose }: { live: boolean; onChoose: (choi
           <div class="qk-tracks-title">{t.sleepTimer}</div>
           {choices.map(choice => (
             <OsdButton key={choice} focusKey={`sleep-${choice}`} selected={choice === chosen} onPress={() => onChoose(choice)}
-              label={sleepLabel(choice) + (current && choice === chosen && choice > 0 ? ` (${t.sleepRemaining(remainingMinutes(current.endsAt, Date.now()))})` : '')} />
+              label={sleepLabel(choice) + (current && choice === chosen && choice > 0 ? ` (${t.minutesLeft(remainingMinutes(current.endsAt, Date.now()))})` : '')} />
           ))}
         </div>
       </div>

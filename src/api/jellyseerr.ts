@@ -152,7 +152,7 @@ export async function details(api: Api, type: MediaType, id: number): Promise<De
     cast: (raw.credits?.cast ?? []).slice(0, 15).map((c: any) => ({ id: c.id, name: c.name, character: c.character, profilePath: c.profilePath })),
     seasons: (raw.seasons ?? [])
       .filter((s: any) => s.seasonNumber > 0)
-      .map((s: any) => ({ number: s.seasonNumber, name: s.name || `Staffel ${s.seasonNumber}`, episodes: s.episodeCount, status: statusOf(seasonStatus.get(s.seasonNumber)) })),
+      .map((s: any) => ({ number: s.seasonNumber, name: s.name || t.season(s.seasonNumber), episodes: s.episodeCount, status: statusOf(seasonStatus.get(s.seasonNumber)) })),
     trailer: pickTrailer(raw.relatedVideos ?? [], raw.originalLanguage),
   }
 }

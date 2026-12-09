@@ -1,5 +1,6 @@
 import { request } from './http'
 import { seriesThumbUrl } from './images'
+import { t } from '../i18n'
 
 /** Die Felder eines Titels, die die App braucht (Auszug aus BaseItemDto). */
 export interface Item {
@@ -242,7 +243,7 @@ export function castOf(target: Item, limit = 30): Item[] {
     .filter(p => p.Type === undefined || p.Type in order)
     .sort((a, b) => (order[a.Type ?? 'Actor'] ?? 9) - (order[b.Type ?? 'Actor'] ?? 9))
     .slice(0, limit)
-    .map(p => ({ Id: p.Id, Name: p.Name, Type: 'Person', Role: p.Role || (p.Type === 'Director' ? 'Regie' : p.Type === 'Writer' ? 'Drehbuch' : undefined), ImageTags: p.PrimaryImageTag ? { Primary: p.PrimaryImageTag } : undefined }))
+    .map(p => ({ Id: p.Id, Name: p.Name, Type: 'Person', Role: p.Role || (p.Type === 'Director' ? t.director : p.Type === 'Writer' ? t.roleWriter : undefined), ImageTags: p.PrimaryImageTag ? { Primary: p.PrimaryImageTag } : undefined }))
 }
 
 /** Neueste Filme und Serien mit Hintergrundbild (für das Banner ohne Plugin). */

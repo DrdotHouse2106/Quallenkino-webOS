@@ -1,6 +1,7 @@
 import type { MediaSource, MediaStream } from './playback'
 import { canPlayAudio } from './profile'
 import type { AudioMode, SubtitleMode } from '../settings'
+import { t } from '../i18n'
 
 /** Sprachen, die als „eigene Sprache“ gelten (Deutsch). */
 const OWN_LANGUAGES = ['ger', 'deu', 'de', 'german', 'deutsch']
@@ -89,7 +90,7 @@ export function audioTrackPosition(source: MediaSource, index: number | undefine
 
 /** Anzeigename einer Spur. */
 export function trackLabel(stream: MediaStream): string {
-  return stream.DisplayTitle || stream.Title || stream.Language || `Spur ${stream.Index}`
+  return stream.DisplayTitle || stream.Title || stream.Language || t.track(stream.Index)
 }
 
 // --- WebVTT: Untertitel selbst anzeigen (eigene Darstellung, keine CORS-Probleme mit <track>) ---

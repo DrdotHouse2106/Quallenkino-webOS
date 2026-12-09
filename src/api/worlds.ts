@@ -1,6 +1,7 @@
 import { byIds, get, items, type Api, type Item } from './items'
 import { request } from './http'
 import { discoverItem, type RawDiscoverItem } from './sections'
+import { t } from '../i18n'
 
 /** Welten (z. B. Marvel, Pixar) vom Plugin Local Recommendations. */
 export interface World {
@@ -81,7 +82,7 @@ export interface WorldSection {
 /** Fehlende Titel als Karten: abgedunkelt, „Fehlt“, Grund (sonst Termin) unter der Karte. */
 function missingCard(baseUrl: string, entry: RawDiscoverItem): Item {
   const item = discoverItem(baseUrl, entry, true)
-  return { ...item, Missing: true, Badge: { label: 'Fehlt', color: '#5A5A5A' }, Caption: item.Discover?.reason ?? item.Caption }
+  return { ...item, Missing: true, Badge: { label: t.missingBadge, color: '#5A5A5A' }, Caption: item.Discover?.reason ?? item.Caption }
 }
 
 /**
@@ -131,12 +132,12 @@ export async function worldSections(api: Api, world: World): Promise<WorldSectio
   ])
   // Abschnitte vom Plugin ersetzen die flache Film-/Serien-Liste (ohne Abschnitte bleibt sie)
   const flat = sections.length ? sections : [
-    { key: 'movies', title: 'Filme', items: movies },
-    { key: 'series', title: `Serien aus der Welt von ${world.Name}`, items: series },
+    { key: 'movies', title: t.movies, items: movies },
+    { key: 'series', title: t.worldSeries(world.Name), items: series },
   ]
   return [
-    { key: 'for-you', title: 'Für dich in dieser Welt', items: forYou },
-    { key: 'added', title: 'Neu dazugekommen', items: added },
+    { key: 'for-you', title: t.worldForYou, items: forYou },
+    { key: 'added', title: t.worldAdded, items: added },
     ...collections,
     ...flat,
   ].filter(section => section.items.length > 0 || (section.missing?.length ?? 0) > 0)
@@ -170,8 +171,8 @@ export function seasonsText(seasons?: number[] | null): string {
   if (!seasons?.length) return ''
   const sorted = [...seasons].sort((a, b) => a - b)
   const consecutive = sorted.every((n, i) => i === 0 || n === sorted[i - 1] + 1)
-  if (sorted.length === 1) return `Staffel ${sorted[0]}`
-  return consecutive ? `Staffel ${sorted[0]}–${sorted[sorted.length - 1]}` : `Staffel ${sorted.join(', ')}`
+  if (sorted.length === 1) return t.season(sorted[0])
+  return t.season(consecutive ? `${sorted[0]}–${sorted[sorted.length - 1]}` : sorted.join(', '))
 }
 
 /** Text unter der Karte: „2256–2258 · Staffel 1–2“ (testbar); ohne Zeitangabe nur die Staffeln. */
@@ -185,7 +186,7 @@ export function chronologyGroups(entries: ChronologyEntry[]): { title: string; e
   for (const entry of entries) {
     if (entry.Section) groups.push({ title: entry.Section, entries: [] })
     else if (entry.ItemId || (entry.Missing && entry.TmdbId != null)) {
-      if (!groups.length) groups.push({ title: 'Chronologisch', entries: [] })
+      if (!groups.length) groups.push({ title: t.worldChronological, entries: [] })
       groups[groups.length - 1].entries.push(entry)
     }
   }

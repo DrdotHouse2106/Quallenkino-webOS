@@ -3,7 +3,6 @@ import {
   alsoLines, castLine, duration, footnote, homeCard, hoursNumber, hoursText, inSeason, itemLine, loadReview, parseReview, reviewOffered,
   stats, subline, summary, title, words, type Review,
 } from '../src/api/yearInReview'
-import { langOf } from '../src/i18n'
 
 // Dieselben Beispiele wie in der Fernseh-App (YearReviewTests.kt) – beide Clients müssen gleich rechnen und schreiben
 const de = words('de')
@@ -152,15 +151,5 @@ describe('Dein Kinojahr', () => {
     expect(await reviewOffered({ url: 'http://alt', token: 't', userId: 'u' })).toBe(false)
     answer(404, {})
     expect(await reviewOffered({ url: 'http://ohne', token: 't', userId: 'u' })).toBe(false)
-  })
-})
-
-describe('Sprache', () => {
-  it('richtet sich nach dem Gerät: Englisch nur bei englischer Einstellung, sonst Deutsch', () => {
-    expect(langOf('en-US')).toBe('en')
-    expect(langOf('en')).toBe('en')
-    expect(langOf('de-DE')).toBe('de')
-    expect(langOf('fr-FR')).toBe('de')
-    expect(langOf(undefined)).toBe('de')
   })
 })

@@ -14,7 +14,7 @@ import { focusSoon } from '../nav/focus'
 /** „1952-06-07T00:00:00Z“ → „7.6.1952“. */
 export function formatDate(iso?: string): string | null {
   const match = iso?.match(/^(\d{4})-(\d{2})-(\d{2})/)
-  return match ? `${Number(match[3])}.${Number(match[2])}.${match[1]}` : null
+  return match ? t.dateShort(Number(match[3]), Number(match[2]), Number(match[1])) : null
 }
 
 /**

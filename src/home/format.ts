@@ -1,5 +1,6 @@
 import type { Item } from '../api/items'
 import { airing } from '../api/livetv'
+import { t } from '../i18n'
 
 /** Haupttitel: bei Folgen der Serienname. */
 export function title(item: Item): string {
@@ -11,7 +12,7 @@ export function subtitle(item: Item): string | null {
   // Staffel: „Staffel 3“ unter dem Seriennamen
   if (item.Type === 'Season') return item.SeriesName ? item.Name ?? null : null
   if (item.Type !== 'Episode') return null
-  const code = item.ParentIndexNumber != null && item.IndexNumber != null ? `S${item.ParentIndexNumber}:F${item.IndexNumber}` : null
+  const code = item.ParentIndexNumber != null && item.IndexNumber != null ? t.episodeCode(item.ParentIndexNumber, item.IndexNumber) : null
   return [code, item.Name].filter(Boolean).join(' · ') || null
 }
 
@@ -24,9 +25,9 @@ export function facts(item: Item): string[] {
   if (item.OfficialRating?.trim()) list.push(parentalRating(item.OfficialRating))
   if (item.RunTimeTicks && item.RunTimeTicks > 0 && item.Type !== 'Series') {
     const minutes = Math.round(item.RunTimeTicks / 600_000_000)
-    list.push(minutes >= 60 ? `${Math.floor(minutes / 60)} Std. ${minutes % 60} Min.` : `${minutes} Min.`)
+    list.push(t.runtime(Math.floor(minutes / 60), minutes % 60))
   }
-  if (item.CommunityRating) list.push('★ ' + item.CommunityRating.toFixed(1).replace('.', ','))
+  if (item.CommunityRating) list.push('★ ' + item.CommunityRating.toFixed(1).replace('.', t.decimal))
   if (item.Genres?.length) list.push(item.Genres.slice(0, 2).join(', '))
   return list
 }

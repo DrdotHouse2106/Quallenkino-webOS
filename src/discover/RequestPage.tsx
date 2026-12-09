@@ -105,9 +105,9 @@ export function RequestPage({ api, type, id, covered }: { api: Api; type: MediaT
     ? [
         info.year,
         info.certification && `FSK ${info.certification}`,
-        info.runtime && `${info.runtime} Min.`,
+        info.runtime && t.minutes(info.runtime),
         info.seasonCount && t.seerrSeasonCount(info.seasonCount),
-        info.rating && `★ ${info.rating.toFixed(1).replace('.', ',')}`,
+        info.rating && `★ ${info.rating.toFixed(1).replace('.', t.decimal)}`,
       ].filter(Boolean)
     : []
   const status = info ? badge(info.status) : undefined

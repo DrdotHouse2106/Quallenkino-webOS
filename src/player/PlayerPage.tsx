@@ -621,7 +621,7 @@ export function PlayerPage({ api, id, startTicks }: Props) {
             requestAnimationFrame(() => setFocus('tracks'))
           }}
           onNext={playNext}
-          sleep={sleep ? (sleep.choice === END_OF_EPISODE ? t.sleepEndOfEpisode : t.sleepRemaining(remainingMinutes(sleep.endsAt, Date.now()))) : null}
+          sleep={sleep ? (sleep.choice === END_OF_EPISODE ? t.sleepEndOfEpisode : t.minutesLeft(remainingMinutes(sleep.endsAt, Date.now()))) : null}
           onSleep={() => {
             setDialog('sleep')
             requestAnimationFrame(() => setFocus('sleep'))

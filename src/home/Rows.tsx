@@ -259,5 +259,5 @@ function CardView({ focusKey, api, item, kind, rank, onFocus, onOpen, onArrow, o
 function startLine(item: Item): string {
   const start = new Date(item.StartDate!)
   const running = programProgress(item) !== null
-  return [running ? 'Läuft' : `${dayLabel(start)} ${clock(start)}`, item.ChannelName].filter(Boolean).join(' · ')
+  return [running ? t.running : `${dayLabel(start)} ${clock(start)}`, item.ChannelName].filter(Boolean).join(' · ')
 }

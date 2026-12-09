@@ -1,5 +1,6 @@
 import { request } from './http'
 import { byIds, items, type Api, type Item } from './items'
+import { t } from '../i18n'
 
 /** Live-TV: Sender, Sendungen, „Heute im TV für dich“ und Besetzung (Plugin Local Recommendations). */
 
@@ -58,8 +59,8 @@ export async function credits(api: Api, programId: string): Promise<Credits | nu
 export function creditLines(value: Credits | null, maxActors = 4): string[] {
   if (!value) return []
   const lines: string[] = []
-  if (value.directors.length) lines.push(`Regie: ${value.directors.join(', ')}`)
-  if (value.actors.length) lines.push(`Mit: ${value.actors.slice(0, maxActors).map(a => (a.role ? `${a.name} (${a.role})` : a.name)).join(', ')}`)
+  if (value.directors.length) lines.push(t.creditsDirector(value.directors.join(', ')))
+  if (value.actors.length) lines.push(t.creditsCast(value.actors.slice(0, maxActors).map(a => (a.role ? `${a.name} (${a.role})` : a.name)).join(', ')))
   return lines
 }
 
@@ -89,20 +90,20 @@ export function timeRange(item: Item): string {
 export function relative(target: Date, now = new Date()): string {
   const minutes = (target.getTime() - now.getTime()) / 60_000
   const abs = Math.abs(minutes)
-  if (abs < 0.5) return 'jetzt'
-  const [value, unit] = abs >= 59.5 ? [Math.round(abs / 60), 'Stunde'] : [Math.round(abs), 'Minute']
-  const text = `${value} ${unit}${value === 1 ? '' : 'n'}`
-  return minutes > 0 ? `in ${text}` : `vor ${text}`
+  if (abs < 0.5) return t.relativeNow
+  const hours = abs >= 59.5
+  const value = Math.round(hours ? abs / 60 : abs)
+  return minutes > 0 ? t.relativeIn(value, hours) : t.relativeAgo(value, hours)
 }
 
 /** Tag der Sendung: „Heute“, „Morgen“ oder „Mi., 21.10.“. */
 export function dayLabel(date: Date, now = new Date()): string {
   const start = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
   const days = Math.round((start(date) - start(now)) / 86_400_000)
-  if (days === 0) return 'Heute'
-  if (days === 1) return 'Morgen'
-  if (days === -1) return 'Gestern'
-  return date.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit' })
+  if (days === 0) return t.today
+  if (days === 1) return t.tomorrow
+  if (days === -1) return t.yesterday
+  return date.toLocaleDateString(t.dateLocale, { weekday: 'short', day: '2-digit', month: '2-digit' })
 }
 
 /** Zeile unter einer Sendung: „Heute 20:15–21:45 · in 2 Stunden · Das Erste“ bzw. „Läuft · noch 25 Min. · ZDF“. */
@@ -112,7 +113,7 @@ export function airing(item: Item, now = new Date()): string {
   const end = item.EndDate ? new Date(item.EndDate) : null
   const parts: string[] = []
   if (start <= now && end && end > now) {
-    parts.push('Läuft', `noch ${Math.max(1, Math.round((end.getTime() - now.getTime()) / 60_000))} Min.`)
+    parts.push(t.running, t.minutesLeft(Math.max(1, Math.round((end.getTime() - now.getTime()) / 60_000))))
   } else {
     parts.push(`${dayLabel(start, now)} ${end ? timeRange(item) : clock(start)}`, relative(start, now))
   }

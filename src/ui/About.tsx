@@ -9,7 +9,7 @@ export function About({ server }: { server: ServerInfo }) {
       <div>{APP_NAME} {APP_VERSION} · {server.name} ({server.version})</div>
       {/* Unverschlüsselt (meist http://IP:8096 im Heimnetz): Passwort und Anmeldung gehen im Klartext durchs Netz */}
       {server.url.startsWith('http://') && <div class="qk-muted">{t.serverInsecure}</div>}
-      <div>Dieses Produkt nutzt die TMDB-API, ist aber nicht von TMDB unterstützt oder zertifiziert.</div>
+      <div>{t.tmdbNotice}</div>
     </div>
   )
 }

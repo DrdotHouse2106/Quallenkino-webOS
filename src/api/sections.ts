@@ -1,6 +1,7 @@
 import { request } from './http'
 import { byIds, type Api, type Item } from './items'
 import { timeZoneParameter, utcOffsetMinutes } from './behavior'
+import { t } from '../i18n'
 
 /**
  * Weitere Abschnitte des Plugins Local Recommendations (ab 12.45):
@@ -58,10 +59,10 @@ export function seriesImage(api: Api, series: SeriesInfo): string | null {
 /** „2 von 4 gesehen · Weiter mit Teil 3“ bzw. „4 Teile“ (testbar). */
 export function seriesCaption(series: SeriesInfo): string {
   // Lücke: Text vom Server übernehmen („Teil 1 fehlt noch“), sonst selbst bauen
-  if (series.NextIsGap) return series.Reason || `${series.Watched} von ${series.Total} gesehen · Teil ${series.NextIndex + 1} fehlt noch`
-  if (series.Watched > 0 && series.Watched < series.Total) return `${series.Watched} von ${series.Total} gesehen · Weiter mit Teil ${series.NextIndex + 1}`
-  if (series.Watched >= series.Total && series.Total > 0) return `Alle ${series.Total} Teile gesehen`
-  return series.Reason || `${series.Total} Teile`
+  if (series.NextIsGap) return series.Reason || t.seriesGap(series.Watched, series.Total, series.NextIndex + 1)
+  if (series.Watched > 0 && series.Watched < series.Total) return t.seriesProgress(series.Watched, series.Total, series.NextIndex + 1)
+  if (series.Watched >= series.Total && series.Total > 0) return t.seriesAllWatched(series.Total)
+  return series.Reason || t.seriesPartCount(series.Total)
 }
 
 function info(raw: RawSeries): SeriesInfo {
@@ -305,7 +306,6 @@ export interface UpcomingEpisode {
   subtitle?: string
 }
 
-const WEEKDAYS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag']
 const pad = (n: number) => String(n).padStart(2, '0')
 
 /** „S02E05 · Folgentitel“ (testbar). */
@@ -322,9 +322,9 @@ export function episodeWhen(episode: UpcomingEpisode, toLocal: (iso: string) => 
     const iso = /(Z|[+-]\d\d:?\d\d)$/.test(episode.date) ? episode.date : `${episode.date}Z`
     const d = toLocal(iso)
     if (!isNaN(d.getTime())) {
-      parts.push(`${WEEKDAYS[d.getDay()]}, ${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`)
+      parts.push(t.dateLong(d))
       // Uhrzeit bevorzugt vom Server (in der Zone des Fernsehers berechnet)
-      parts.push(episode.localTime ? (episode.localTime.includes('Uhr') ? episode.localTime : `${episode.localTime} Uhr`) : `${pad(d.getHours())}:${pad(d.getMinutes())} Uhr`)
+      parts.push(t.clockTime(episode.localTime || `${pad(d.getHours())}:${pad(d.getMinutes())}`))
     }
   } else if (episode.localTime) {
     parts.push(episode.localTime)
@@ -461,7 +461,7 @@ export function discoverItem(baseUrl: string, entry: RawDiscoverItem, poster = f
     ImageUrl: (poster ? posterUrl ?? backdrop : backdrop ?? posterUrl) ?? null,
     BackdropUrl: backdrop,
     // Termin unter der Karte, Titel aus der Bibliothek mit Hinweis
-    Caption: [entry.ReleaseText, info.inLibrary ? 'In der Bibliothek' : ''].filter(Boolean).join(' · ') || undefined,
+    Caption: [entry.ReleaseText, info.inLibrary ? t.discoverInLibrary : ''].filter(Boolean).join(' · ') || undefined,
     Discover: info,
   }
 }
