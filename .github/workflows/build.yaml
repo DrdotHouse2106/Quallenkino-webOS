@@ -30,6 +30,9 @@ jobs:
       - name: Abhängigkeiten
         run: npm ci
 
+      - name: Prüfen (ESLint)
+        run: npm run lint
+
       - name: Tests
         run: npm test
 

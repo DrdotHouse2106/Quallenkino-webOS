@@ -7,6 +7,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "lint": "eslint .",
     "build": "tsc --noEmit && vite build && node scripts/appinfo.mjs",
     "build:tizen": "tsc --noEmit && VITE_PLATFORM=tizen vite build --outDir dist-tizen && node scripts/tizen.mjs",
     "test": "vitest run",
@@ -18,7 +19,10 @@
   },
   "devDependencies": {
     "@preact/preset-vite": "2.10.6",
+    "@typescript-eslint/parser": "8.75.0",
     "@webos-tools/cli": "3.2.6",
+    "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
     "typescript": "5.9.3",
     "vite": "8.3.4",
     "vitest": "5.0.5"

@@ -77,7 +77,7 @@ Details (German): [README.md](README.md#häufige-probleme).
 
 ## Build
 
-`npm ci && npm test && npm run build && npx ares-package dist -o out`
+`npm ci && npm run lint && npm test && npm run build && npx ares-package dist -o out`
 
 ## Code origin
 

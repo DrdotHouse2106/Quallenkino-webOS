@@ -215,6 +215,7 @@ Hürden, auf die wir selbst gestoßen sind – jeweils mit Symptom, Ursache und 
 
 ```
 npm ci
+npm run lint               # ESLint: nur Regeln, die echte Fehler melden
 npm test
 npm run build              # → dist/ (webOS)
 npx ares-package dist -o out
