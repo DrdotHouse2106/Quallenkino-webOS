@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { audioTrackPosition, cueAt, directAudioPossible, fileDefaultAudio, parseVtt, pickAudio, pickSubtitle } from '../src/player/tracks'
+import { audioTrackPosition, cueAt, directAudioPossible, fileDefaultAudio, parseVtt, pickAudio, pickSubtitle, versionLabel } from '../src/player/tracks'
 import { canPlayAudio } from '../src/player/profile'
 import { playbackInfo, playbackReporter, streamFor, subtitleUrl, type Report } from '../src/player/playback'
 import { loadSettings, saveSettings } from '../src/settings'
@@ -244,5 +244,13 @@ describe('Abspiel-Infos anfragen', () => {
     } finally {
       saveSettings(before)
     }
+  })
+})
+
+describe('Fassungen', () => {
+  it('Name vom Server, sonst die Bildspur', () => {
+    expect(versionLabel({ Id: 'a', Name: '1080p', MediaStreams: [{ Index: 0, Type: 'Video', DisplayTitle: '1080p H264 SDR' }] })).toBe('1080p')
+    expect(versionLabel({ Id: 'b', MediaStreams: [{ Index: 0, Type: 'Video', DisplayTitle: '4K HEVC HDR' }] })).toBe('4K HEVC HDR')
+    expect(versionLabel({ Id: 'c', Container: 'mkv' })).toBe('mkv')
   })
 })

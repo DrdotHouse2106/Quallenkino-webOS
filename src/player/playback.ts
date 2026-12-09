@@ -22,6 +22,8 @@ export interface MediaStream {
 
 export interface MediaSource {
   Id: string
+  /** Bei mehreren Fassungen der Zusatz aus dem Dateinamen, z. B. „1080p“. */
+  Name?: string
   Container?: string
   SupportsDirectPlay?: boolean
   SupportsDirectStream?: boolean

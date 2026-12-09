@@ -20,6 +20,7 @@ import {
   streamFor,
   subtitleUrl,
   TICKS_PER_SECOND,
+  type MediaSource,
   type PlaybackInfo,
   type Report,
   type Segment,
@@ -29,7 +30,7 @@ import { canPlayAudio } from './profile'
 import { authorizationHeader, deviceId } from '../api/auth'
 import { programProgress, timeRange } from '../api/livetv'
 import { loadSettings } from '../settings'
-import { audioStreams, audioTrackPosition, cueAt, directAudioPossible, fileDefaultAudio, isForced, parseVtt, pickAudio, pickSubtitle, subtitleStreams, trackLabel, type Cue } from './tracks'
+import { audioStreams, audioTrackPosition, cueAt, directAudioPossible, fileDefaultAudio, isForced, parseVtt, pickAudio, pickSubtitle, subtitleStreams, trackLabel, versionLabel, type Cue } from './tracks'
 
 /** So lange bleibt das Vorschaubild nach dem letzten Spul-Tastendruck stehen. */
 const PREVIEW_MS = 1_500
@@ -101,6 +102,8 @@ export function PlayerPage({ api, id, startTicks }: Props) {
   const startAt = useRef((startTicks ?? 0) / TICKS_PER_SECOND)
   /** Die Datei, die läuft – jede weitere Anfrage nennt sie, sonst übergeht der Server die gewählten Spuren. */
   const sourceId = useRef<string>()
+  /** Alle Fassungen des Titels (z. B. 4K und 1080p); gewählt wird in „Ton & Untertitel“. */
+  const [versions, setVersions] = useState<MediaSource[]>([])
   // Für die Prüfung der Tonspur: aktuelle Adresse und bereits umgerechnete Quelle (nur einmal)
   const activeUrl = useRef<string | null>(null)
   const audioFallback = useRef<string | null>(null)
@@ -148,6 +151,7 @@ export function PlayerPage({ api, id, startTicks }: Props) {
         const source = info.MediaSources?.[0]
         if (!source) throw new Error('keine Quelle')
         sourceId.current = source.Id
+        setVersions(info.MediaSources)
         const settings = loadSettings()
         const audioIndex = pickAudio(source, settings.audio)
         const subtitleIndex = pickSubtitle(source, audioIndex, settings.subtitles)
@@ -217,6 +221,15 @@ export function PlayerPage({ api, id, startTicks }: Props) {
     activeUrl.current = next.url
     setStream(next)
     loadCues(next, subtitleIndex)
+  }
+
+  /** Andere Fassung an derselben Stelle: Ton und Untertitel für diese Datei neu wählen. */
+  function openVersion(source: MediaSource) {
+    sourceId.current = source.Id
+    errorFallback.current = false
+    const settings = loadSettings()
+    const audioIndex = pickAudio(source, settings.audio)
+    open(audioIndex, pickSubtitle(source, audioIndex, settings.subtitles), position(), false, true).catch(cause => fail('Fassung wechseln', cause))
   }
 
   /**
@@ -555,6 +568,11 @@ export function PlayerPage({ api, id, startTicks }: Props) {
           stream={stream}
           audio={audio}
           subtitle={subtitle}
+          versions={versions}
+          onVersion={source => {
+            setDialog(false)
+            openVersion(source)
+          }}
           onAudio={index => {
             setDialog(false)
             const track = audioStreams(stream.source).find(s => s.Index === index)
@@ -665,14 +683,20 @@ function OsdButton({ focusKey, label, onPress, selected, active, icon }: { focus
   )
 }
 
-/** Ton und Untertitel in einem Fenster, zwei Spalten (wie Android). */
-function TrackDialog({ stream, audio, subtitle, onAudio, onSubtitle }: { stream: Stream; audio?: number; subtitle: number; onAudio: (i: number) => void; onSubtitle: (i: number) => void }) {
+/** Ton und Untertitel in einem Fenster, zwei Spalten (wie Android); bei mehreren Fassungen eine dritte. */
+function TrackDialog({ stream, audio, subtitle, versions, onAudio, onSubtitle, onVersion }: { stream: Stream; audio?: number; subtitle: number; versions: MediaSource[]; onAudio: (i: number) => void; onSubtitle: (i: number) => void; onVersion: (source: MediaSource) => void }) {
   const { ref, focusKey } = useFocusable({ focusKey: 'tracks', trackChildren: true, isFocusBoundary: true, preferredChildFocusKey: `track-a-${audio}` })
   const audios = audioStreams(stream.source)
   const subtitles = subtitleStreams(stream.source)
   return (
     <FocusContext.Provider value={focusKey}>
-      <div ref={ref} class="qk-tracks">
+      <div ref={ref} class={`qk-tracks ${versions.length > 1 ? 'versions' : ''}`}>
+        {versions.length > 1 && (
+          <div class="qk-tracks-column">
+            <div class="qk-tracks-title">{t.version}</div>
+            {versions.map(v => <OsdButton key={v.Id} focusKey={`track-v-${v.Id}`} label={versionLabel(v)} selected={v.Id === stream.source.Id} onPress={() => v.Id !== stream.source.Id && onVersion(v)} />)}
+          </div>
+        )}
         <div class="qk-tracks-column">
           <div class="qk-tracks-title">{t.audio}</div>
           {audios.map(a => <OsdButton key={a.Index} focusKey={`track-a-${a.Index}`} label={trackLabel(a)} selected={a.Index === audio} onPress={() => onAudio(a.Index)} />)}

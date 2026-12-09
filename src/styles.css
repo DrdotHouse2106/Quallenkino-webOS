@@ -258,6 +258,7 @@ h1 { font-size: 56px; margin: 32px 0 12px; font-weight: 700; }
 .qk-osd-button.selected:not(.focused) { color: #46d369; }
 
 .qk-tracks { position: absolute; right: 96px; bottom: 96px; width: 1100px; max-height: 760px; display: flex; gap: 32px; padding: 40px; border-radius: 20px; background: rgba(16, 20, 28, 0.96); }
+.qk-tracks.versions { width: 1500px; }
 .qk-tracks-column { flex: 1; display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
 .qk-tracks-title { font-size: 30px; font-weight: 700; margin-bottom: 8px; }
 .qk-tracks .qk-osd-button { background: transparent; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

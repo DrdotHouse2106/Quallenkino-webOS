@@ -69,6 +69,7 @@ export const t = {
   audioSubtitles: 'Ton & Untertitel',
   audio: 'Ton',
   subtitles: 'Untertitel',
+  version: 'Fassung',
   off: 'Aus',
   forced: 'erzwungen',
   skipIntro: 'Intro überspringen',

@@ -59,6 +59,11 @@ export function pickSubtitle(source: MediaSource, audioIndex: number | undefined
   return fallback?.Index ?? -1
 }
 
+/** Beschriftung einer Fassung: Name vom Server (z. B. „1080p“), sonst die Bildspur (z. B. „4K HEVC HDR“). */
+export function versionLabel(source: MediaSource): string {
+  return source.Name || (source.MediaStreams ?? []).find(s => s.Type === 'Video')?.DisplayTitle || source.Container || source.Id
+}
+
 /** Tonspur, die beim direkten Abspielen ohne Zutun läuft: die als Standard markierte, sonst die erste. */
 export function fileDefaultAudio(source: MediaSource): number | undefined {
   const internal = audioStreams(source).filter(s => !s.IsExternal)
