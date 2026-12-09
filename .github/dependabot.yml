@@ -1,0 +1,22 @@
+# Abhängigkeiten aktuell halten: einmal pro Woche ein gesammelter Vorschlag je Bereich.
+# Die Versionen in package.json sind fest eingetragen, die Actions auf Commit-SHA gepinnt –
+# Dependabot aktualisiert beides (bei Actions samt Versionskommentar).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    groups:
+      npm:
+        patterns: ['*']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ['*']
