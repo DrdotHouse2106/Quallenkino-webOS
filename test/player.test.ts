@@ -205,7 +205,7 @@ describe('Meldungen an den Server', () => {
   })
 })
 
-describe('Qualität', () => {
+describe('Abspiel-Infos anfragen', () => {
   const api = { url: 'http://srv:8096/', token: 'tok', userId: 'u' }
   const sentBitrates = async () => {
     let body: { MaxStreamingBitrate: number; DeviceProfile: { MaxStreamingBitrate: number; MaxStaticBitrate: number } } | undefined
@@ -220,6 +220,20 @@ describe('Qualität', () => {
     }
     return [body!.MaxStreamingBitrate, body!.DeviceProfile.MaxStreamingBitrate, body!.DeviceProfile.MaxStaticBitrate]
   }
+
+  it('gewählte Spuren gehen zusammen mit der Datei an den Server (ohne MediaSourceId übergeht er sie)', async () => {
+    let body: Record<string, unknown> = {}
+    vi.stubGlobal('fetch', async (_url: string, init: { body: string }) => {
+      body = JSON.parse(init.body)
+      return { ok: true, text: async () => '{"MediaSources":[],"PlaySessionId":"ps"}' }
+    })
+    try {
+      await playbackInfo(api, 'item', { audio: 2, subtitle: 4, mediaSourceId: 'ms', transcode: true })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+    expect(body).toMatchObject({ MediaSourceId: 'ms', AudioStreamIndex: 2, SubtitleStreamIndex: 4, EnableDirectPlay: false })
+  })
 
   it('ab Werk 120 Mbit/s, sonst die gewählte Datenrate – auch für direktes Abspielen', async () => {
     const before = loadSettings()

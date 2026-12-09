@@ -99,6 +99,8 @@ export function PlayerPage({ api, id, startTicks }: Props) {
   const [nowOn, setNowOn] = useState<Item | null>(null)
   const live = item?.Type === 'TvChannel'
   const startAt = useRef((startTicks ?? 0) / TICKS_PER_SECOND)
+  /** Die Datei, die läuft – jede weitere Anfrage nennt sie, sonst übergeht der Server die gewählten Spuren. */
+  const sourceId = useRef<string>()
   // Für die Prüfung der Tonspur: aktuelle Adresse und bereits umgerechnete Quelle (nur einmal)
   const activeUrl = useRef<string | null>(null)
   const audioFallback = useRef<string | null>(null)
@@ -145,6 +147,7 @@ export function PlayerPage({ api, id, startTicks }: Props) {
         const info = await infoPromise
         const source = info.MediaSources?.[0]
         if (!source) throw new Error('keine Quelle')
+        sourceId.current = source.Id
         const settings = loadSettings()
         const audioIndex = pickAudio(source, settings.audio)
         const subtitleIndex = pickSubtitle(source, audioIndex, settings.subtitles)
@@ -183,7 +186,7 @@ export function PlayerPage({ api, id, startTicks }: Props) {
    */
   async function open(audioIndex: number | undefined, subtitleIndex: number, position: number, transcode = false, switching = false, preloaded?: PlaybackInfo) {
     const startTicks = Math.round(position * TICKS_PER_SECOND)
-    const info = preloaded ?? await playbackInfo(api, id, { audio: audioIndex, subtitle: subtitleIndex, startTicks, transcode })
+    const info = preloaded ?? await playbackInfo(api, id, { audio: audioIndex, subtitle: subtitleIndex, startTicks, transcode, mediaSourceId: sourceId.current })
     let next = streamFor(api, id, info, { audio: audioIndex, transcode })
     if (!next) throw new Error('nicht abspielbar')
     // Live-TV entscheidet der Server allein (eine zweite Anfrage würde einen weiteren Tuner belegen)
@@ -205,7 +208,7 @@ export function PlayerPage({ api, id, startTicks }: Props) {
       forceTranscode: next.method !== 'Transcode' && (!direct || burnIn),
     })
     if (next.method !== 'Transcode' && (!direct || burnIn)) {
-      const forced = await playbackInfo(api, id, { audio: audioIndex, subtitle: subtitleIndex, startTicks, transcode: true })
+      const forced = await playbackInfo(api, id, { audio: audioIndex, subtitle: subtitleIndex, startTicks, transcode: true, mediaSourceId: sourceId.current })
       next = streamFor(api, id, forced, { audio: audioIndex, transcode: true }) ?? next
     }
     startAt.current = position
