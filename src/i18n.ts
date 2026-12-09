@@ -69,7 +69,8 @@ export const t = {
   audioSubtitles: 'Ton & Untertitel',
   audio: 'Ton',
   subtitles: 'Untertitel',
-  version: 'Fassung',
+  // Auswahl zwischen mehreren Dateien eines Titels (z. B. 4K und 1080p) – heißt in der Fernseh-App „Version“
+  version: 'Version',
   off: 'Aus',
   forced: 'erzwungen',
   skipIntro: 'Intro überspringen',
@@ -172,10 +173,10 @@ export const t = {
   hdrAuto: 'Automatisch',
   hdrConvert: 'Immer umwandeln',
   hdrDirect: 'Immer direkt',
-  settingsQuality: 'Qualität (höchste Datenrate)',
-  qualityMax: 'Höchste (120 Mbit/s)',
+  // Benennung wie in der Fernseh-App (Android TV): „Max. Streaming-Bitrate“, Werte in Mbit/s
+  settingsMaxBitrate: 'Max. Streaming-Bitrate',
   mbit: (n: number) => `${n} Mbit/s`,
-  qualityHint: 'Was über der gewählten Datenrate liegt, rechnet der Server herunter. Gilt ab der nächsten Wiedergabe.',
+  maxBitrateHint: 'Was über der gewählten Bitrate liegt, rechnet der Server herunter. Gilt ab der nächsten Wiedergabe.',
   settingsAudio: 'Ton beim Start',
   audioOwn: 'Deutsch bevorzugen',
   audioOriginal: 'Originalton',

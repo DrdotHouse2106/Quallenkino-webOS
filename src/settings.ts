@@ -25,7 +25,7 @@ export interface Settings {
   diagnostics: boolean
   /** HDR: automatisch (nur was der Fernseher kann direkt), immer umwandeln oder immer direkt. */
   hdr: import('./player/hdr').HdrMode
-  /** Höchste Datenrate in Mbit/s; was darüber liegt, rechnet der Server herunter. */
+  /** Max. Streaming-Bitrate in Mbit/s; was darüber liegt, rechnet der Server herunter. */
   maxBitrate: number
 }
 
