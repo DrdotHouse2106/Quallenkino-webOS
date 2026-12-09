@@ -2,6 +2,7 @@ import { trickplayFrame, type TrickplayFrame } from './trickplay'
 import { useAuthorizedImage } from '../ui/authImage'
 import { FocusContext, setFocus, useFocusable } from '@noriginmedia/norigin-spatial-navigation'
 import { useEffect, useRef, useState } from 'preact/hooks'
+import { clientLog } from '../api/behavior'
 import { fullItem, get, ratingTarget, setRating, type Api, type Item } from '../api/items'
 import { subtitle as episodeSubtitle, title as itemTitle } from '../home/format'
 import { t } from '../i18n'
@@ -20,8 +21,8 @@ import {
   subtitleUrl,
   TICKS_PER_SECOND,
   type PlaybackInfo,
-  type Segment,
   type Report,
+  type Segment,
   type Stream,
 } from './playback'
 import { canPlayAudio } from './profile'
@@ -48,6 +49,9 @@ const SEEK_CHECK_S = 1.2
 const SEEK_MAX_EARLY_S = 8
 /** Bild-Untertitel kann nur der Server ins Bild rechnen. */
 const IMAGE_SUBTITLES = ['pgssub', 'pgs', 'dvdsub', 'dvbsub', 'ass', 'ssa']
+
+/** Fehlercodes des Videos (MediaError.code) fürs Protokoll. */
+const MEDIA_ERRORS = ['', 'abgebrochen', 'Netzwerk', 'Dekodierfehler', 'Format nicht unterstützt']
 
 /** So lange darf die Wiedergabe pausiert sein, danach wird sie beendet (Sitzung beim Server schließen). */
 const PAUSE_LIMIT_MS = 30 * 60 * 1000
@@ -145,14 +149,31 @@ export function PlayerPage({ api, id, startTicks }: Props) {
         const audioIndex = pickAudio(source, settings.audio)
         const subtitleIndex = pickSubtitle(source, audioIndex, settings.subtitles)
         await open(audioIndex, subtitleIndex, startAt.current)
-      } catch {
-        if (active) setError(t.playbackFailed)
+      } catch (cause) {
+        if (active) fail('Start', cause)
       }
     })()
     return () => {
       active = false
     }
   }, [id])
+
+  /** Endgültig gescheitert: Hinweis zeigen, Fehlercode und Umstände ins Client-Log des Servers (ohne Titel). */
+  function fail(where: string, cause?: unknown) {
+    setError(t.playbackFailed)
+    const media = video.current?.error
+    const codecs = stream?.source.MediaStreams?.filter(s => s.Type === 'Video' || s.Index === audio).map(s => s.Codec).join('/')
+    const text = [
+      `Wiedergabe gescheitert (${where}): ${item?.Type ?? 'Titel'} ${id}`,
+      stream ? `${stream.method} ${stream.source.Container ?? ''} ${codecs ?? ''}`.trim() : 'kein Stream',
+      `Ton ${audio ?? '-'}, Untertitel ${subtitle}, Stelle ${Math.round(position())} s`,
+      media && `MediaError ${media.code} ${MEDIA_ERRORS[media.code] ?? ''} ${media.message ?? ''}`.trim(),
+      errorFallback.current && 'Umrechnung nach Abspielfehler schon versucht',
+      cause instanceof Error && cause.message,
+    ].filter(Boolean).join(', ')
+    console.info('[Quallenkino]', text)
+    void clientLog(api, text)
+  }
 
   /**
    * Quelle (neu) öffnen – auch beim Wechsel von Ton oder eingebrannten Untertiteln.
@@ -204,7 +225,7 @@ export function PlayerPage({ api, id, startTicks }: Props) {
       if (audioFallback.current === current.url) return
       audioFallback.current = current.url
       console.info('[Quallenkino] Tonspur lässt sich nicht umschalten – Umrechnung', { audio: audioIndex })
-      open(audioIndex, subtitle, video.current?.currentTime ?? startAt.current, true, true).catch(() => setError(t.playbackFailed))
+      open(audioIndex, subtitle, video.current?.currentTime ?? startAt.current, true, true).catch(cause => fail('Tonspur umrechnen', cause))
     }
     if (!applyAudioTrack(current, audioIndex)) return reopen()
     setTimeout(() => {
@@ -493,11 +514,11 @@ export function PlayerPage({ api, id, startTicks }: Props) {
             // Direkt abspielen ging nicht (Codec, Container …): einmal vom Server umrechnen lassen
             if (stream.method !== 'Transcode' && !live && !errorFallback.current) {
               errorFallback.current = true
-              console.info('[Quallenkino] Direkt abspielen fehlgeschlagen – Umrechnung')
-              open(audio, subtitle, lastTime.current || startAt.current, true, true).catch(() => setError(t.playbackFailed))
+              console.info('[Quallenkino] Direkt abspielen fehlgeschlagen – Umrechnung', { code: video.current?.error?.code })
+              open(audio, subtitle, lastTime.current || startAt.current, true, true).catch(cause => fail('Umrechnung nach Abspielfehler', cause))
               return
             }
-            setError(t.playbackFailed)
+            fail('Video')
           }}
         />
       )}
@@ -539,14 +560,14 @@ export function PlayerPage({ api, id, startTicks }: Props) {
               setAudio(index)
               return
             }
-            open(index, subtitle, position(), stream.method !== 'Transcode', true).catch(() => setError(t.playbackFailed))
+            open(index, subtitle, position(), stream.method !== 'Transcode', true).catch(cause => fail('Tonspur wechseln', cause))
           }}
           onSubtitle={index => {
             setDialog(false)
             const track = subtitleStreams(stream.source).find(s => s.Index === index)
             const current = subtitleStreams(stream.source).find(s => s.Index === subtitle)
             // Eingebrannte Untertitel (neu oder bisher) brauchen eine neue Umrechnung, Text-Untertitel nicht
-            if ((track && isBurnedIn(track)) || (current && isBurnedIn(current))) open(audio, index, position()).catch(() => setError(t.playbackFailed))
+            if ((track && isBurnedIn(track)) || (current && isBurnedIn(current))) open(audio, index, position()).catch(cause => fail('Untertitel wechseln', cause))
             else {
               setSubtitle(index)
               loadCues(stream, index)
