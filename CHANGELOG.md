@@ -1,5 +1,18 @@
 # Änderungen – Quallenkino für webOS
 
+## 1.25.0 – noch nicht veröffentlicht
+
+Wiedergabe:
+- **Gewählte Ton- und Untertitelspur kommt beim Server an:** Musste der Server umrechnen (z. B. DTS-Ton, Bild-Untertitel, Fernseher ohne Umschalten der Tonspur), nahm er bisher seine eigene Vorgabe – etwa Englisch, obwohl die App Deutsch gewählt und angezeigt hat – und brannte gewählte Bild-Untertitel (PGS, DVD, ASS) nicht ein. Ursache: Jellyfin beachtet die Spuren in der Anfrage nur zusammen mit der Datei (`MediaSourceId`), die fehlte. Es fiel nur auf, wenn die Vorgabe des Servers von der Wahl in der App abwich.
+- **Version wählen:** Hat ein Titel mehrere Dateien (z. B. 4K und 1080p), zeigt „Ton & Untertitel“ eine dritte Spalte „Version“. Der Wechsel läuft an derselben Stelle weiter; Ton und Untertitel werden für die neue Datei nach den Einstellungen gewählt.
+- **Max. Streaming-Bitrate** in den Einstellungen (120, 40, 20 oder 10 Mbit/s, benannt wie auf Android TV; bisher fest 120): Was darüber liegt, rechnet der Server herunter – für langsame Verbindungen von unterwegs.
+- **Wiedergabe wird nach einem Stream-Wechsel wieder gemeldet:** Nach Tonspurwechsel, eingebrannten Untertiteln oder dem Rückfall auf Umrechnung ging kein „gestartet“ mehr an den Server, obwohl der neue Stream eine neue Sitzung hat.
+- **HDR auf LG:** Die App fragt jetzt zuerst den Fernseher selbst, ob er HDR zeigen kann. Der Browser von webOS bis 23 kennt die Abfrage nicht, HDR galt dort immer als vorhanden – auf einem Gerät ohne HDR war das Bild dann zu dunkel und blass. Ohne Antwort des Fernsehers bleibt alles wie bisher.
+- **Abspielfehler im Server-Protokoll:** Scheitert die Wiedergabe endgültig, stehen Fehlercode, Abspielart, Container, Codecs, Spuren und Stelle im Client-Log des Servers (ohne Titel; abschaltbar wie bisher unter „Fehlerhinweise an den Server senden“).
+
+Technik:
+- ESLint mit kleiner Konfiguration (nur Regeln, die echte Fehler melden) läuft im Build vor den Tests; Dependabot für npm und Actions; Build-Runner fest auf `ubuntu-24.04`.
+
 ## 1.24.2 – 2026-11-18
 
 Sicherheit:

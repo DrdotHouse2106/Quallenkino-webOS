@@ -13,6 +13,8 @@ German documentation (main): [README.md](README.md) · Changes: [CHANGELOG.md](C
 
 ## Status
 
+New in 1.25.0 (not released yet): the chosen audio and subtitle track now also applies when the server transcodes; pick a "Version" when a title has several files (e.g. 4K and 1080p); setting "Max. Streaming-Bitrate" (120/40/20/10 Mbit/s); on LG, HDR detection asks the TV first.
+
 1.20.1: "Request …" in the discover rows (Jellyseerr), also for upcoming cinema releases.
 
 New in 1.20.0: preview pictures while seeking (trickplay), like Jellyfin Web.

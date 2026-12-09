@@ -19,6 +19,8 @@ Eigenständige TV-App für **LG-Fernseher mit webOS**, die mit einem eigenen Med
 
 ## Stand
 
+**Neu ab 1.25.0 (noch nicht veröffentlicht):** Gewählte Ton- und Untertitelspur gilt auch, wenn der Server umrechnet; „Version“ wählen bei mehreren Dateien eines Titels (z. B. 4K und 1080p); Einstellung „Max. Streaming-Bitrate“; HDR-Erkennung fragt auf LG zuerst den Fernseher.
+
 **Neu ab 1.24.0:** Lange weiterscrollen wie auf Android TV – unter „Kürzlich hinzugefügt“ folgen bis zu 12 **Genre-Zeilen** mit je 30 zufälligen Filmen und Serien (bei jedem Öffnen neu gemischt). Ganz unten führt **„Alle Titel durchstöbern“** zu allen Filmen und Serien: Banner-Karten, oben der große Infobereich zum ausgewählten Titel, Filter Filme/Serien und Sortierung A–Z, neu hinzugefügt, Jahr oder Bewertung.
 
 **Neu ab 1.20.0:** Vorschaubilder beim Spulen (Trickplay) wie im Web.
@@ -162,6 +164,10 @@ Hürden, auf die wir selbst gestoßen sind – jeweils mit Symptom, Ursache und 
 **Film mit DTS- oder TrueHD-Ton: Server rechnet um**
 - *Ursache:* Neuere LG- und Samsung-Fernseher spielen DTS und TrueHD nicht ab.
 - *Lösung:* Nichts zu tun – der Server wandelt nur den Ton in Dolby Digital 5.1 um, das Bild bleibt unverändert. Das kostet etwas Rechenzeit auf dem Server.
+
+**Falsche Sprache oder fehlende Bild-Untertitel, obwohl richtig gewählt (bis 1.24.2)**
+- *Ursache:* Musste der Server umrechnen (DTS/TrueHD, Bild-Untertitel, Tonspur am Fernseher nicht umschaltbar), nahm er seine eigene Vorgabe statt der in der App gewählten Spur: Jellyfin beachtet die Spur in der Anfrage nur zusammen mit der Datei (`MediaSourceId`).
+- *Lösung:* Ab 1.25.0 behoben.
 
 **Bild-Untertitel (PGS, DVD) machen den Film langsam**
 - *Ursache:* Bild-Untertitel kann die App nicht selbst anzeigen; der Server brennt sie ins Bild ein und muss dafür das Video neu kodieren.
