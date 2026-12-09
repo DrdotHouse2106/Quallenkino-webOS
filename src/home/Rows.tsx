@@ -151,6 +151,15 @@ function CardView({ focusKey, api, item, kind, rank, onFocus, onOpen, onArrow, o
       </div>
     )
   }
+  if (item.YearReview) {
+    // „Dein Kinojahr“: Kennzahlen und „Rückblick ansehen“ – dunkle Kachel wie in der Fernseh-App
+    return (
+      <div ref={ref} class={`qk-card qk-year-card ${focused ? 'focused' : ''}`} onClick={onOpen} onMouseEnter={() => focusSelf()}>
+        <strong>{item.YearReview.summary}</strong>
+        <span>{item.YearReview.action}</span>
+      </div>
+    )
+  }
   if (item.Series) {
     // Filmreihe (wie im Web): Bild der Reihe (sonst des nächsten Teils), Name, Fortschritt, „x von y gesehen …“
     const series = item.Series

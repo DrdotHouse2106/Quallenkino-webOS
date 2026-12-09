@@ -25,6 +25,7 @@ import { UpcomingPage } from '../pages/UpcomingPage'
 import { DiscoverPage } from '../discover/DiscoverPage'
 import { RequestPage } from '../discover/RequestPage'
 import { SeerrPersonPage } from '../discover/SeerrPersonPage'
+import { YearInReviewPage } from '../pages/YearInReviewPage'
 import { HomeScreen } from './HomeScreen'
 
 /** Seitenstapel begrenzen, damit auf schwachen Fernsehern nicht beliebig viele Seiten im Speicher bleiben. */
@@ -146,6 +147,7 @@ export function Shell({ server, session, onSwitchProfile, onSignOut, onChangeSer
             {page.name === 'allTitles' && <AllTitlesPage api={api} />}
             {page.name === 'request' && <RequestPage api={api} type={page.type} id={page.id} covered={covered} />}
             {page.name === 'seerrPerson' && <SeerrPersonPage api={api} id={page.id} />}
+            {page.name === 'yearInReview' && <YearInReviewPage api={api} />}
             {page.name === 'player' && <PlayerPage key={page.id} api={api} id={page.id} startTicks={page.startTicks} />}
           </div>
         )

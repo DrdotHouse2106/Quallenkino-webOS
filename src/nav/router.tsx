@@ -19,6 +19,7 @@ export type Page =
   | { name: 'allTitles' }
   | { name: 'request'; type: 'movie' | 'tv'; id: number }
   | { name: 'seerrPerson'; id: number }
+  | { name: 'yearInReview' }
 
 export interface Router {
   push: (page: Page) => void

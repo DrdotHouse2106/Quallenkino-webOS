@@ -22,6 +22,7 @@ import { serverBillboard } from '../api/billboard'
 import { discover, moments, movieSeries, rowSettings, seasonal, upcoming } from '../api/sections'
 import type { RowData } from './Rows'
 import { daypartOrder, reorderRows } from '../api/behavior'
+import { homeCard, inSeason, loadReview } from '../api/yearInReview'
 
 const DAYPART_KIND: Record<string, string> = { 'recs-movies': 'movies', 'recs-series': 'series', tv: 'livetv' }
 
@@ -240,6 +241,11 @@ export function useHomeData(api: Api) {
     }).catch(() => {})
     // Zeilentitel und Live-TV-Schalter wie im Web (Plugin ab 12.48)
     rowSettings(api).then(settings => active && setRowConfig(settings)).catch(() => {})
+    // „Dein Kinojahr“: Hinweis nur im Dezember und Januar und nur, wenn es einen Rückblick gibt (Plugin ab 12.66)
+    if (inSeason()) loadReview(api).then(review => {
+      const card = typeof review === 'object' ? homeCard(review) : null
+      if (active && card) setRows(current => ({ ...current, year: { key: 'year', title: card.Name!, kind: 'cards', items: [card] } }))
+    })
     seasonal(api).then(section => {
       if (!active || !section) return
       setRows(current => ({ ...current, seasonal: { key: 'seasonal', title: section.title, kind: 'cards', items: section.items } }))
@@ -260,7 +266,7 @@ export function useHomeData(api: Api) {
   }, [api.url, api.userId, api.token])
 
   // Empfehlungszeilen in der Reihenfolge der Tageszeit (Plugin ab 12.36), „tv“ = Live-TV für dich
-  const order = reorderRows(['resume', 'nextup', 'seasonal', 'recs-movies', 'recs-series', ...momentKeys, 'movie-series', 'upcoming', ...discoverKeys, ...(rowConfig.liveTvRow ? ['tv'] : []), 'worlds', 'top10', 'latest', ...genreKeys], key => DAYPART_KIND[key] ?? null, daypart)
+  const order = reorderRows(['resume', 'nextup', 'year', 'seasonal', 'recs-movies', 'recs-series', ...momentKeys, 'movie-series', 'upcoming', ...discoverKeys, ...(rowConfig.liveTvRow ? ['tv'] : []), 'worlds', 'top10', 'latest', ...genreKeys], key => DAYPART_KIND[key] ?? null, daypart)
   const titled = (row: RowData | undefined): RowData | undefined => {
     const title = row?.key === 'recs-movies' ? rowConfig.movies : row?.key === 'recs-series' ? rowConfig.series : row?.key === 'tv' ? rowConfig.liveTv : undefined
     return row && title ? { ...row, title } : row

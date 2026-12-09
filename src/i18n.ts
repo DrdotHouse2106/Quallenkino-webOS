@@ -1,3 +1,11 @@
+export type Lang = 'de' | 'en'
+
+/** Sprache nach der Geräteeinstellung: Englisch, wenn der Fernseher auf Englisch steht – sonst Deutsch (Standard). */
+export const langOf = (device?: string | null): Lang => (/^en\b/i.test(device ?? '') ? 'en' : 'de')
+
+/** Sprache dieser Sitzung (ohne Fenster, also in den Tests, Deutsch). */
+export const lang: Lang = langOf(typeof window === 'undefined' ? null : window.navigator.language)
+
 /** Texte der App (Deutsch). Englisch folgt bei Bedarf als zweite Tabelle. */
 export const t = {
   serverTitle: 'Mit deinem Server verbinden',

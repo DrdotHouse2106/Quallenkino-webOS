@@ -4,6 +4,7 @@ import type { Router } from './router'
 /** Passende Seite zu einem Eintrag: Welt, Sendung → Programm-Details, Sender → einschalten, sonst Detailseite. */
 export function openItem(router: Router, item: Item) {
   if (item.World) router.push({ name: 'world', id: item.World.Id })
+  else if (item.YearReview) router.push({ name: 'yearInReview' })
   else if (item.Series) router.push({ name: 'movieSeries', id: item.Series.Id })
   // Entdecken: in der Bibliothek → eigene Detailseite, sonst Termin, Abo-Anbieter und Trailer (nie anfragen)
   else if (item.Discover?.inLibrary && item.Discover.jellyfinId) router.push({ name: 'details', id: item.Discover.jellyfinId })

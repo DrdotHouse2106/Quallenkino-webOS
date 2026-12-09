@@ -12,6 +12,8 @@ import { calendar as loadCalendar, calendarQr, remindersAvailable, type Calendar
 import { avatarsAvailable } from '../api/avatars'
 import { billboardLaterList, billboardShowAgain, type LaterEntry } from '../api/billboard'
 import { behaviorMe, deleteBehavior, setBehaviorEnabled, type BehaviorMe } from '../api/behavior'
+import { reviewOffered, words as yearWords } from '../api/yearInReview'
+import { useRouter } from '../nav/router'
 import { AvatarPicker } from '../ui/AvatarPicker'
 import { toast } from '../ui/Toast'
 import { APP_VERSION } from '../brand'
@@ -65,6 +67,12 @@ export function SettingsPage({ api, server, session, onSwitchProfile, onSignOut,
     billboardShowAgain(api, id).then(() => setLaterList(list => list?.filter(e => e.ItemId !== id) ?? null)).catch(() => toast(t.actionFailed))
   const clearBehavior = () => deleteBehavior(api).then(() => toast(t.behaviorDeleted)).catch(() => toast(t.actionFailed))
   const [picking, setPicking] = useState(false)
+  // „Dein Kinojahr“ das ganze Jahr über, wenn der Server den Rückblick kennt (Plugin ab 12.66)
+  const router = useRouter()
+  const [yearReview, setYearReview] = useState(false)
+  useEffect(() => {
+    reviewOffered(api).then(setYearReview)
+  }, [])
   useEffect(() => {
     avatarsAvailable(api.url, api.token).then(setAvatars)
   }, [])
@@ -121,6 +129,15 @@ export function SettingsPage({ api, server, session, onSwitchProfile, onSignOut,
             {key === 'maxBitrate' && <p class="qk-muted">{t.maxBitrateHint}</p>}
           </>
         ))}
+
+        {yearReview && (
+          <>
+            <h2>{yearWords().menu}</h2>
+            <SettingsRow focusKey="settings-year">
+              <SettingsButton focusKey="settings-year-view" label={yearWords().view} onPress={() => router.push({ name: 'yearInReview' })} />
+            </SettingsRow>
+          </>
+        )}
 
         {behavior && (
           <>

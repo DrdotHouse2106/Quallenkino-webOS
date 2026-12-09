@@ -84,6 +84,8 @@ export interface Item {
   NewToday?: boolean
   /** Nur in der App: eigener Schlüssel der Karte, wenn derselbe Titel mehrfach in einer Reihe steht. */
   CardKey?: string
+  /** Nur in der App: Hinweis-Kachel „Dein Kinojahr“ auf der Startseite (Kennzahlen und „Rückblick ansehen“). */
+  YearReview?: { summary: string; action: string }
   /** Nur in der App: Entdecken-Karte (Kinostart bzw. Neuheit von TMDb, Plugin ab 12.54). */
   Discover?: import('./sections').DiscoverInfo
 }
