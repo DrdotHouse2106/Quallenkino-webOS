@@ -1,6 +1,6 @@
 # Änderungen – Quallenkino für webOS
 
-## 1.25.0 – noch nicht veröffentlicht
+## 1.25.0 – 2026-12-09
 
 Neu:
 - **Dein Kinojahr** (Plugin Local Recommendations ab 12.66): Jahresrückblick wie in der Fernseh-App und im Web – Stunden, Filme, Folgen und Serien, deine Top-Titel, Genres, Besetzung des Jahres und „Außerdem“ (stärkster Monat, meiste Tage am Stück, erster Titel des Jahres). Im Dezember und Januar steht ein Hinweis auf der Startseite direkt nach „Weiterschauen“/„Als Nächstes“; das ganze Jahr über führt „Dein Kinojahr“ in den Einstellungen dorthin. Gibt es noch zu wenig Gesehenes, steht das dort; mit älterem Plugin erscheint nichts.

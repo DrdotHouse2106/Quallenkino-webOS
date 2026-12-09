@@ -13,7 +13,7 @@ German documentation (main): [README.md](README.md) · Changes: [CHANGELOG.md](C
 
 ## Status
 
-New in 1.25.0 (not released yet): **"Your year in film"** (year in review, Local Recommendations 12.66+ – a hint on the home screen in December and January, otherwise via the preferences); **sleep timer** in the player (15–90 minutes or "Until the end of the episode"); the player detects **stalled playback** and retries once; **English interface** when the TV is set to English (audio/subtitle choice, Jellyseerr texts and trailer selection still prefer German); VP9 only when the TV confirms it. The chosen audio and subtitle track now also applies when the server transcodes; pick a "Version" when a title has several files (e.g. 4K and 1080p); setting "Max. Streaming-Bitrate" (120/40/20/10 Mbit/s); on LG, HDR detection asks the TV first.
+New in 1.25.0: **"Your year in film"** (year in review, Local Recommendations 12.66+ – a hint on the home screen in December and January, otherwise via the preferences); **sleep timer** in the player (15–90 minutes or "Until the end of the episode"); the player detects **stalled playback** and retries once; **English interface** when the TV is set to English (audio/subtitle choice, Jellyseerr texts and trailer selection still prefer German); VP9 only when the TV confirms it. The chosen audio and subtitle track now also applies when the server transcodes; pick a "Version" when a title has several files (e.g. 4K and 1080p); setting "Max. Streaming-Bitrate" (120/40/20/10 Mbit/s); on LG, HDR detection asks the TV first.
 
 1.20.1: "Request …" in the discover rows (Jellyseerr), also for upcoming cinema releases.
 
