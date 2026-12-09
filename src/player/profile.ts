@@ -17,6 +17,16 @@ export const MAX_BITRATE = 120_000_000
 const VIDEO_WEBOS = 'h264,hevc,vp9,av1'
 
 /**
+ * LG (webOS ab 6) – wie der offizielle Web-Client (jellyfin-web): H.264, HEVC und AV1 gelten auf webOS als
+ * vorhanden (der Fernseher bestätigt sie über `canPlayType` nicht verlässlich), VP9 nur, wenn der Fernseher es
+ * bestätigt. Antwortet er gar nicht brauchbar (nicht einmal auf H.264, z. B. im Test), bleibt es bei der vollen Liste.
+ */
+export function webosVideoCodecs(canPlay: (type: string) => string = defaultCanPlay): string {
+  if (canPlay('video/mp4; codecs="avc1.42E01E"') === '') return VIDEO_WEBOS
+  return canPlay('video/webm; codecs="vp9"') !== '' ? VIDEO_WEBOS : 'h264,hevc,av1'
+}
+
+/**
  * Samsung (Tizen ab 5.5, Modelle ab 2020): HEVC, VP9 und AV1 je nach Modell – deshalb zur Laufzeit prüfen.
  * Ohne Antwort (z. B. im Test) gelten H.264 und HEVC.
  */
@@ -46,7 +56,9 @@ export function canPlayAudio(codec?: string): boolean {
 }
 
 export function deviceProfile(maxBitrate = MAX_BITRATE, platform: Platform = PLATFORM, hdr: HdrSupport = HDR_ALL) {
-  const VIDEO = platform === 'tizen' ? tizenVideoCodecs() : VIDEO_WEBOS
+  const VIDEO = platform === 'tizen' ? tizenVideoCodecs() : webosVideoCodecs()
+  // WebM gibt es nur mit VP9 oder AV1 – was der Fernseher davon kann
+  const WEBM = VIDEO.split(',').filter(codec => codec === 'vp9' || codec === 'av1').join(',')
   // HDR-Arten, die der Fernseher nicht zeigen kann: der Server wandelt sie mit Tonemapping nach SDR um.
   // Wie jellyfin-web: die ERLAUBTEN Arten mit „EqualsAny“ (nur dort teilt Jellyfin Werte an „|“)
   const rangeTypes = unsupportedRangeTypes(hdr)
@@ -66,7 +78,7 @@ export function deviceProfile(maxBitrate = MAX_BITRATE, platform: Platform = PLA
     DirectPlayProfiles: [
       { Container: 'mp4,m4v,mov', Type: 'Video', VideoCodec: VIDEO, AudioCodec: AUDIO },
       { Container: 'mkv', Type: 'Video', VideoCodec: VIDEO, AudioCodec: AUDIO },
-      { Container: 'webm', Type: 'Video', VideoCodec: 'vp9,av1', AudioCodec: 'opus,vorbis' },
+      ...(WEBM ? [{ Container: 'webm', Type: 'Video', VideoCodec: WEBM, AudioCodec: 'opus,vorbis' }] : []),
       { Container: 'ts,mpegts,m2ts', Type: 'Video', VideoCodec: 'h264,hevc', AudioCodec: 'aac,mp3,ac3,eac3' },
       { Container: 'mp3,aac,m4a,flac,ogg,opus,wav', Type: 'Audio' },
     ],
