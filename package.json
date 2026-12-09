@@ -14,8 +14,8 @@
     "package": "ares-package dist -o out"
   },
   "dependencies": {
-    "@noriginmedia/norigin-spatial-navigation": "3.3.0",
-    "preact": "10.29.8"
+    "@noriginmedia/norigin-spatial-navigation": "3.4.0",
+    "preact": "11.3.0"
   },
   "devDependencies": {
     "@preact/preset-vite": "2.10.6",
@@ -24,7 +24,7 @@
     "eslint": "10.16.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "typescript": "5.9.3",
-    "vite": "8.3.4",
-    "vitest": "5.0.5"
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
   }
 }
