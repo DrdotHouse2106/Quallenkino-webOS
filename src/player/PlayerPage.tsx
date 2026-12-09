@@ -10,7 +10,7 @@ import { isBack, Keys } from '../nav/keys'
 import { useRouter } from '../nav/router'
 import { Page } from '../pages/Page'
 import { toast } from '../ui/Toast'
-import { Icon, type IconName } from '../ui/Icon'
+import { Icon } from '../ui/Icon'
 import {
   nextEpisode,
   playbackInfo,
@@ -28,6 +28,9 @@ import {
 } from './playback'
 import { canPlayAudio } from './profile'
 import { stallWatch } from './stall'
+import { OsdButton } from './OsdButton'
+import { SleepChoice, sleepLabel, SleepWarning } from './SleepDialogs'
+import { cancelSleepTimer, consumeEndOfEpisode, END_OF_EPISODE, endOfEpisodeActive, onSleepTimer, remainingMinutes, setSleepTimer, sleepState } from './sleepTimer'
 import { authorizationHeader, deviceId } from '../api/auth'
 import { programProgress, timeRange } from '../api/livetv'
 import { loadSettings } from '../settings'
@@ -90,7 +93,8 @@ export function PlayerPage({ api, id, startTicks }: Props) {
   const [duration, setDuration] = useState(0)
   const [paused, setPaused] = useState(false)
   const [osd, setOsd] = useState(false)
-  const [dialog, setDialog] = useState(false)
+  /** Offenes Fenster: Spuren, Auswahl des Einschlaf-Timers oder dessen Hinweis eine Minute vor dem Anhalten. */
+  const [dialog, setDialog] = useState<'tracks' | 'sleep' | 'sleepWarning' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [segmentList, setSegmentList] = useState<Segment[]>([])
   const [dismissed, setDismissed] = useState<string | null>(null)
@@ -399,13 +403,15 @@ export function PlayerPage({ api, id, startTicks }: Props) {
   const activeSegment = segmentList.find(s => ticks >= s.StartTicks && ticks < s.EndTicks - TICKS_PER_SECOND)
   const segmentKey = activeSegment ? `${activeSegment.Type}-${activeSegment.StartTicks}` : null
   const outroStarted = segmentList.some(s => s.Type === 'Outro' && ticks >= s.StartTicks)
-  const showNext = !!next && !nextCancelled && !dialog && duration > 0 && (outroStarted || duration - time <= NEXT_BEFORE_END_S)
+  // Einschlaf-Timer „Bis zum Ende der Folge“: die Folge spielt zu Ende, die nächste wird nicht angeboten
+  const untilEnd = endOfEpisodeActive(sleepState(), Date.now())
+  const showNext = !!next && !nextCancelled && !untilEnd && !dialog && duration > 0 && (outroStarted || duration - time <= NEXT_BEFORE_END_S)
   // Beim Abspann mit nächster Folge übernimmt die Karte „Nächste Folge“ (10-s-Countdown)
   const showSkip = !!activeSegment && segmentKey !== dismissed && !dialog && !(activeSegment.Type === 'Outro' && showNext)
 
   function skip() {
     if (!activeSegment) return
-    if (activeSegment.Type === 'Outro' && next && !nextCancelled) {
+    if (activeSegment.Type === 'Outro' && next && !nextCancelled && !untilEnd) {
       playNext()
       return
     }
@@ -498,9 +504,32 @@ export function PlayerPage({ api, id, startTicks }: Props) {
     return () => window.removeEventListener('keydown', handler, true)
   }, [osd, dialog, showSkip, showNext, duration, stream])
 
+  // Einschlaf-Timer: eine Minute vorher fragen, am Ende anhalten – läuft gerade nichts, ist er einfach vorbei
+  const isPlaying = () => !!video.current && !video.current.paused && !video.current.ended
+  function closeDialog() {
+    setDialog(null)
+    requestAnimationFrame(() => setFocus('player-bar'))
+  }
+  function pauseForSleep() {
+    if (!isPlaying()) return
+    video.current?.pause()
+    toast(t.sleepPaused)
+  }
+  useEffect(() => onSleepTimer(event => {
+    if (event === 'warning') {
+      if (!isPlaying()) return
+      setDialog('sleepWarning')
+      requestAnimationFrame(() => setFocus('sleep'))
+      return
+    }
+    setDialog(current => (current === 'sleepWarning' ? null : current))
+    pauseForSleep()
+  }), [])
+  const sleep = sleepState()
+
   function onBackPress(): boolean {
     if (dialog) {
-      setDialog(false)
+      setDialog(null)
       requestAnimationFrame(() => setFocus('player-bar'))
       return true
     }
@@ -556,7 +585,7 @@ export function PlayerPage({ api, id, startTicks }: Props) {
             setOsd(true)
             reports.progress(reportBody(true))
           }}
-          onEnded={() => (next && !nextCancelled ? playNext() : router.pop())}
+          onEnded={() => (!consumeEndOfEpisode() && next && !nextCancelled ? playNext() : router.pop())}
           onError={() => {
             // Direkt abspielen ging nicht (Codec, Container …): einmal vom Server umrechnen lassen
             if (stream.method !== 'Transcode' && !live && !errorFallback.current) {
@@ -588,25 +617,50 @@ export function PlayerPage({ api, id, startTicks }: Props) {
           likes={likes}
           onRate={rate}
           onTracks={() => {
-            setDialog(true)
+            setDialog('tracks')
             requestAnimationFrame(() => setFocus('tracks'))
           }}
           onNext={playNext}
+          sleep={sleep ? (sleep.choice === END_OF_EPISODE ? t.sleepEndOfEpisode : t.sleepRemaining(remainingMinutes(sleep.endsAt, Date.now()))) : null}
+          onSleep={() => {
+            setDialog('sleep')
+            requestAnimationFrame(() => setFocus('sleep'))
+          }}
         />
       </div>
 
-      {dialog && stream && (
+      {dialog === 'sleep' && (
+        <SleepChoice live={live} onChoose={choice => {
+          setSleepTimer(choice)
+          closeDialog()
+          toast(choice === END_OF_EPISODE ? t.sleepHintEnd : `${t.sleepTimer}: ${sleepLabel(choice)}`)
+        }} />
+      )}
+      {dialog === 'sleepWarning' && (
+        <SleepWarning
+          onContinue={() => {
+            cancelSleepTimer()
+            closeDialog()
+          }}
+          onPause={() => {
+            cancelSleepTimer()
+            closeDialog()
+            pauseForSleep()
+          }}
+        />
+      )}
+      {dialog === 'tracks' && stream && (
         <TrackDialog
           stream={stream}
           audio={audio}
           subtitle={subtitle}
           versions={versions}
           onVersion={source => {
-            setDialog(false)
+            setDialog(null)
             openVersion(source)
           }}
           onAudio={index => {
-            setDialog(false)
+            setDialog(null)
             const track = audioStreams(stream.source).find(s => s.Index === index)
             // Direkt: umschalten ohne Neustart, wenn der Fernseher den Ton kann
             if (stream.method !== 'Transcode' && canPlayAudio(track?.Codec) && applyAudioTrack(stream, index)) {
@@ -616,7 +670,7 @@ export function PlayerPage({ api, id, startTicks }: Props) {
             open(index, subtitle, position(), stream.method !== 'Transcode', true).catch(cause => fail('Tonspur wechseln', cause))
           }}
           onSubtitle={index => {
-            setDialog(false)
+            setDialog(null)
             const track = subtitleStreams(stream.source).find(s => s.Index === index)
             const current = subtitleStreams(stream.source).find(s => s.Index === subtitle)
             // Eingebrannte Untertitel (neu oder bisher) brauchen eine neue Umrechnung, Text-Untertitel nicht
@@ -688,9 +742,12 @@ interface OsdButtonsProps {
   onRate: (value: boolean) => void
   onTracks: () => void
   onNext: () => void
+  /** Laufender Einschlaf-Timer: Restzeit bzw. „Bis zum Ende der Folge“; null = aus. */
+  sleep: string | null
+  onSleep: () => void
 }
 
-function OsdButtons({ hasNext, canRate, likes, onRate, onTracks, onNext }: OsdButtonsProps) {
+function OsdButtons({ hasNext, canRate, likes, onRate, onTracks, onNext, sleep, onSleep }: OsdButtonsProps) {
   const { ref, focusKey } = useFocusable({ focusKey: 'player-buttons', trackChildren: true })
   return (
     <FocusContext.Provider value={focusKey}>
@@ -699,19 +756,9 @@ function OsdButtons({ hasNext, canRate, likes, onRate, onTracks, onNext }: OsdBu
         {hasNext && <OsdButton focusKey="player-next" icon="skipNext" label={t.nextEpisode} onPress={onNext} />}
         {canRate && <OsdButton focusKey="player-like" icon="thumbUp" label={t.like} active={likes === true} onPress={() => onRate(true)} />}
         {canRate && <OsdButton focusKey="player-dislike" icon="thumbDown" label={t.dislike} active={likes === false} onPress={() => onRate(false)} />}
+        <OsdButton focusKey="player-sleep" icon="later" label={sleep ? `${t.sleepTimer} · ${sleep}` : t.sleepTimer} active={!!sleep} onPress={onSleep} />
       </div>
     </FocusContext.Provider>
-  )
-}
-
-function OsdButton({ focusKey, label, onPress, selected, active, icon }: { focusKey: string; label: string; onPress: () => void; selected?: boolean; active?: boolean; icon?: IconName }) {
-  const { ref, focused } = useFocusable({ focusKey, onEnterPress: onPress })
-  return (
-    <div ref={ref} class={`qk-osd-button ${focused ? 'focused' : ''} ${selected ? 'selected' : ''} ${active ? 'active' : ''}`} onClick={onPress}>
-      {selected && <Icon name="check" size={22} />}
-      {icon && <Icon name={icon} size={24} />}
-      <span>{label}</span>
-    </div>
   )
 }
 
